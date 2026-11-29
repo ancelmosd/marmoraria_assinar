@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Proposta Comercial — Assinatura</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E6E8E8;color:#1E2428;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 10px 36px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.prop{--card:#fff;--bg:#f1f3f3;--ink:#1E2428;--mute:#4B565B;--line:#9AA5A3;--verde:#1F5C4D;--warn:#8A5A00;background:#fff;color:#1E2428;width:100%;padding:22px 20px;border:1px solid #9AA5A3;border-radius:6px;display:flex;flex-direction:column;gap:14px}
+.prop .ph{display:flex;gap:16px;align-items:flex-start}
+.prop .ph-logo{flex:none;width:96px;height:96px;display:flex;align-items:center;justify-content:center}
+.prop .ph-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.prop .ph-info{flex:1;min-width:0}
+.prop .ph-emp{font-size:24px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.prop .ph-l{font-size:11.5px;color:#4B565B;margin-top:3px;overflow-wrap:anywhere}
+.prop .ph-data{font-size:12px;color:#4B565B;white-space:nowrap}
+.prop .band{background:#EEF0F0;padding:12px 16px;font-size:20px;font-weight:800;margin-top:6px}
+.prop .rows{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;padding:0 4px}
+.prop .rows b{font-weight:700}
+.prop .band2{background:#EEF0F0;padding:7px 14px;font-weight:700;font-size:14px}
+.prop .info-t{font-size:12.5px;padding:0 14px;line-height:1.45}
+.prop .bloco{border:1px solid #9AA5A3;border-radius:6px;padding:10px 12px}
+.prop .bloco-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.prop .bloco-t strong{font-size:16px}
+.prop .valor{font-weight:700;font-size:17px;color:#1F5C4D;white-space:nowrap}
+.prop .sub{font-size:13px;color:#4B565B}
+.prop ul{margin:6px 0 0 18px;padding:0;font-size:13px}
+.prop .det-it{font-size:13px;margin-top:6px;padding-left:8px;border-left:3px solid #9AA5A3}
+.prop .res{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0;color:#1E2428}
+.prop .res.menos{color:#A12B2B}
+.prop .res-sep{border-top:1px solid #9AA5A3;margin:6px 0 8px}
+.prop .tot{display:flex;justify-content:space-between;font-size:20px;font-weight:700;border-top:3px solid #1F5C4D;padding-top:10px}
+.prop .cp{background:#EEF0F0;padding:8px 14px;font-weight:700;font-size:15px;margin-top:6px}
+.prop .cp-l{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px;padding:0 14px}
+.prop .cp-l b{font-weight:700}
+.prop .ass{display:flex;gap:36px;margin-top:84px}
+.prop .ass>div{flex:1;position:relative;text-align:center;font-size:12px;color:#4B565B;padding-top:5px;border-top:1px solid #9AA5A3}
+.prop .ass img{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);max-height:72px;max-width:90%}
+.iso svg{width:100%;height:auto;max-height:340px;margin-top:6px;display:block;background:#fff;border-radius:6px}
+.iso *{vector-effect:non-scaling-stroke}
+.iso .top{fill:#fff;stroke:#1E2428;stroke-width:calc(1.4 * var(--lw,1))}
+.iso .fro{fill:#1F5C4D;fill-opacity:.4;stroke:#1E2428;stroke-width:calc(1 * var(--lw,1))}
+.iso .fro2{fill:#1F5C4D;fill-opacity:.22;stroke:#1E2428;stroke-width:calc(1 * var(--lw,1))}
+.iso .esp{fill:#9AA5A3;fill-opacity:.45;stroke:#4B565B;stroke-width:calc(1 * var(--lw,1))}
+.iso .sem{fill:none;stroke:#9AA5A3;stroke-width:calc(1 * var(--lw,1));stroke-dasharray:4 3}
+.iso .ov.on{stroke:#1F5C4D;fill:#1F5C4D;fill-opacity:.25}
+.iso .cut{fill:#f1f3f3;stroke:#1E2428;stroke-width:calc(1.3 * var(--lw,1))}
+.iso .vaso{fill:#fff;stroke:#1E2428;stroke-width:calc(1.4 * var(--lw,1))}
+.iso .esc-fundo{fill:#9AA5A3;fill-opacity:.6;stroke:#4B565B;stroke-width:calc(1 * var(--lw,1))}
+.iso .esc-parede{fill:#4B565B;fill-opacity:.35;stroke:#4B565B;stroke-width:calc(1 * var(--lw,1))}
+.iso .dim line{stroke:#4B565B;stroke-width:calc(1.2 * var(--lw,1))}
+.iso .dim text{fill:#1E2428;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.iso .dim-rec{display:none}
+.iso .molh{fill:#3F8FD2;fill-opacity:.16;stroke:#3F8FD2;stroke-width:calc(1.4 * var(--lw,1));stroke-dasharray:6 3}
+.iso .molh-t{fill:#3F8FD2;fill-opacity:.34;stroke:#3F8FD2;stroke-width:calc(1.2 * var(--lw,1));stroke-dasharray:3 2}
+.iso .gua{fill:#1F5C4D;fill-opacity:.3;stroke:#1E2428;stroke-width:calc(1.4 * var(--lw,1))}
+.ass-box{background:#fff;border:2px solid #1F5C4D;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.ass-box h2{margin:0;color:#1F5C4D;font-size:19px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+input{font:inherit;padding:9px;border:1px solid #9AA5A3;border-radius:6px;background:#fff;color:#1E2428;width:100%}
+.assin-cv{display:block;width:100%;aspect-ratio:720/230;background:#fff;border:2px dashed #9AA5A3;border-radius:10px;touch-action:none;cursor:crosshair}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;cursor:pointer}
+.primario{background:#1F5C4D;color:#fff;border:0;border-radius:6px;padding:13px;font-weight:700}
+.primario:disabled{opacity:.5;cursor:not-allowed}
+.sec{background:#fff;border:2px solid #1F5C4D;color:#1F5C4D;border-radius:6px;padding:12px;font-weight:700}
+.nota{color:#4B565B;font-size:14px;margin:0}
+.err{color:#A12B2B;font-weight:600}
+.ok{color:#1B6B48}
+.estado{background:#fff;border:1px solid #9AA5A3;border-radius:10px;padding:22px;text-align:center}
+@media(max-width:560px){
+ .prop{padding:14px 12px}.prop .ph-logo{width:64px;height:64px}.prop .ph-emp{font-size:18px}.prop .band{font-size:17px;padding:10px 12px}
+ .prop .rows{grid-template-columns:92px 1fr}.prop .cp-l{grid-template-columns:104px 1fr;padding:0 6px}
+ .grade,.opcoes{grid-template-columns:1fr}
+}
+@media print{
+ body{background:#fff;padding:0}
+ .nao-imp{display:none !important}
+ .prop{border:0 !important;padding:0 !important;max-width:100% !important}
+ .prop .bloco,.prop .fim{break-inside:avoid;page-break-inside:avoid}
+ .prop .band,.prop .band2,.prop .cp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .prop .iso svg{max-height:190px !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="raiz"><div class="estado">Carregando proposta...</div></div>
+<script>
+var FB_URL = "https://assinar-a24b6-default-rtdb.firebaseio.com";
+var raiz = document.getElementById('raiz');
+var id = new URLSearchParams(location.search).get('id') || '';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtBR(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''}
+function fb(){return FB_URL.replace(/\/+$/,'')}
+function aplicarAssinNoDoc(a){
+ var box = document.getElementById('cli-ass-box');
+ if(!box || !a) return;
+ var dt = a.assinadoBr || fmtBR(a.assinadoEm);
+ box.innerHTML = '<img src="'+a.assinCli+'" alt="Assinatura">'
+  + esc(a.assinadoPor||'') + (a.assinadoDoc?' · '+esc(a.assinadoDoc):'')
+  + (dt?'<br><small>Assinado em '+esc(dt)+'</small>':'');
+}
+function iniciar(){
+ if(!id || !FB_URL || FB_URL.indexOf('SEU-PROJETO')>-1){
+  raiz.innerHTML='<div class="estado"><p class="err">Link inválido ou Firebase não configurado.</p></div>';
+  return;
+ }
+ Promise.all([
+  fetch(fb()+'/propostas/'+encodeURIComponent(id)+'.json').then(function(r){return r.ok?r.json():null}),
+  fetch(fb()+'/assinaturas/'+encodeURIComponent(id)+'.json').then(function(r){return r.ok?r.json():null})
+ ]).then(function(res){
+  var prop=res[0], ass=res[1];
+  if(!prop || !prop.html){
+   raiz.innerHTML='<div class="estado"><p class="err">Proposta não encontrada.</p><p class="nota">Verifique com a marmoraria se o link está correto.</p></div>';
+   return;
+  }
+  if(prop.emp) document.title = 'Proposta '+(prop.num||'')+' — '+prop.emp;
+  var tel=String(prop.telEmp||'').replace(/\D/g,'');
+  if(tel && tel.length<=11) tel='55'+tel;
+  var waUrl = tel ? ('https://wa.me/'+tel+'?text='+encodeURIComponent('Olá! Acabei de assinar e aprovar a proposta '+(prop.num||'')+' pelo link.')) : '';
+  raiz.innerHTML = prop.html
+   + '<section class="ass-box nao-imp" id="painel-assinar">'
+   + '<h2>✍️ Assinar e Aprovar Proposta</h2>'
+   + '<p class="nota">Confira os itens, desenhos e condições acima. Para aprovar, preencha seu nome e assine no quadro abaixo.</p>'
+   + '<div class="grade">'
+   + '<label>Nome completo<input id="cliNome" value="'+esc(prop.cliente||'')+'" placeholder="Seu nome completo"></label>'
+   + '<label>CPF / CNPJ (opcional)<input id="cliDoc" value="'+esc(prop.doc||'')+'" placeholder="000.000.000-00"></label>'
+   + '</div>'
+   + '<canvas id="cvAssin" class="assin-cv" width="720" height="230"></canvas>'
+   + '<div class="opcoes">'
+   + '<button type="button" class="sec" id="btLimpar">Limpar</button>'
+   + '<button type="button" class="primario" id="btEnviar">✓ Assinar e Enviar</button>'
+   + '</div>'
+   + '<p id="assMsg" class="nota err" style="display:none"></p>'
+   + '</section>'
+   + '<section class="ass-box nao-imp" id="painel-pronto" style="display:none">'
+   + '<h2 class="ok">✓ Proposta assinada e enviada!</h2>'
+   + '<p class="nota">Sua assinatura já foi registrada para <strong>'+esc(prop.emp||'a marmoraria')+'</strong>.</p>'
+   + '<div class="opcoes">'
+   + '<button type="button" class="primario" onclick="window.print()">🖨️ Salvar minha cópia (PDF)</button>'
+   + (waUrl ? '<a href="'+waUrl+'" target="_blank" rel="noopener" style="text-decoration:none"><button type="button" class="sec" style="width:100%">💬 Avisar no WhatsApp</button></a>' : '')
+   + '</div></section>';
+
+  if(ass && ass.assinCli){
+   aplicarAssinNoDoc(ass);
+   document.getElementById('painel-assinar').style.display='none';
+   document.getElementById('painel-pronto').style.display='flex';
+   return;
+  }
+
+  var cv=document.getElementById('cvAssin'), ctx=cv.getContext('2d'), at=false, ult=null, mid=null, INK='#14248A', tem=false;
+  function pos(e){var r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+  cv.addEventListener('pointerdown',function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}at=true;tem=true;ult=pos(e);mid=ult;ctx.fillStyle=INK;ctx.beginPath();ctx.arc(ult[0],ult[1],2.6,0,6.3);ctx.fill()});
+  cv.addEventListener('pointermove',function(e){if(!at)return;e.preventDefault();var q=pos(e),m=[(ult[0]+q[0])/2,(ult[1]+q[1])/2];ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(mid[0],mid[1]);ctx.quadraticCurveTo(ult[0],ult[1],m[0],m[1]);ctx.stroke();ult=q;mid=m});
+  var fim=function(){at=false};
+  cv.addEventListener('pointerup',fim); cv.addEventListener('pointercancel',fim);
+
+  document.getElementById('btLimpar').onclick=function(){ctx.clearRect(0,0,cv.width,cv.height);tem=false;document.getElementById('assMsg').style.display='none'};
+  document.getElementById('btEnviar').onclick=function(){
+   var bt=this, msg=document.getElementById('assMsg');
+   var nome=(document.getElementById('cliNome').value||'').trim();
+   var doc=(document.getElementById('cliDoc').value||'').trim();
+   if(!nome){msg.textContent='Por favor, digite seu nome completo.';msg.style.display='block';return}
+   var w=cv.width,h=cv.height,d=ctx.getImageData(0,0,w,h).data,x0=w,y0=h,x1=-1,y1=-1;
+   for(var y=0;y<h;y++)for(var x=0;x<w;x++){if(d[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+   if(x1<0||!tem){msg.textContent='Por favor, desenhe sua assinatura no quadro acima.';msg.style.display='block';return}
+   var pd=8;x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
+   var cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,520/cw),oc=document.createElement('canvas');
+   oc.width=Math.max(1,Math.round(cw*k));oc.height=Math.max(1,Math.round(ch*k));
+   oc.getContext('2d').drawImage(cv,x0,y0,cw,ch,0,0,oc.width,oc.height);
+   var agora=new Date();
+   var payload={
+    assinCli:oc.toDataURL('image/png'),
+    assinadoPor:nome,
+    assinadoDoc:doc,
+    assinadoEm:agora.toISOString().slice(0,10),
+    assinadoBr:agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
+   };
+   msg.style.display='none'; bt.disabled=true; bt.textContent='Enviando assinatura...';
+   fetch(fb()+'/assinaturas/'+encodeURIComponent(id)+'.json',{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+   }).then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    aplicarAssinNoDoc(payload);
+    document.getElementById('painel-assinar').style.display='none';
+    document.getElementById('painel-pronto').style.display='flex';
+   }).catch(function(){
+    bt.disabled=false; bt.textContent='✓ Assinar e Enviar';
+    msg.textContent='Não foi possível enviar agora. Verifique sua internet e tente novamente.';
+    msg.style.display='block';
+   });
+  };
+ }).catch(function(){
+  raiz.innerHTML='<div class="estado"><p class="err">Erro ao carregar a proposta. Verifique sua conexão com a internet.</p></div>';
+ });
+}
+iniciar();
+</script>
+</body>
+</html>
