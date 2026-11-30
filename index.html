@@ -947,8 +947,8 @@ function etqNorm(o){
  };
 }
 function etqCfg(){if(!cfg.etq||typeof cfg.etq!=='object')cfg.etq=etqNorm(ETQ_DEF);return cfg.etq}
-var cfg={un:'mm',tema:'auto',lw:.6,emp:'',tel:'',val:'15',cond:'',info:'',prazo:'{previsao} se o valor de {valor_pag} for pago em até dois dias a partir da data do orçamento ({data_orc}), contando-se a partir da confirmação {termo_pag}, aprovação final das medidas em obra e liberação das áreas pelo CONTRATANTE.',condpag:'',formas:'',dadospag:'',obs:'',clausulas:'',assin:'',end:'',cnpj:'',email:'',fbUrl:"https://assinar-a24b6-default-rtdb.firebaseio.com",assUrl:"https://ancelmosd.github.io/marmoraria_assinar/assinar.html",logo:'',seq:0,etq:JSON.parse(JSON.stringify(ETQ_DEF))};
-var CFG_DEF=JSON.parse(JSON.stringify(cfg)),CFG_STR=['emp','tel','val','cond','info','prazo','condpag','formas','dadospag','obs','clausulas','end','cnpj','email','fbUrl','assUrl'];
+var cfg={un:'mm',tema:'auto',lw:.6,emp:'',tel:'',val:'15',cond:'',info:'',prazo:'{previsao} se o valor de {valor_pag} for pago em até dois dias a partir da data do orçamento ({data_orc}), contando-se a partir da confirmação {termo_pag}, aprovação final das medidas em obra e liberação das áreas pelo CONTRATANTE.',condpag:'',formas:'',dadospag:'',obs:'',clausulas:'',assin:'',end:'',cnpj:'',email:'',sbUrl:"https://egywzrmljflkbdmkqoih.supabase.co",sbKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVneXd6cm1samZsa2JkbWtxb2loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDYwMTUsImV4cCI6MjExMTQ4MjAxNX0.t_u8AIdW_DhpVc3EnjRONOMdyUoZXBLBpgN2RkuP2Qg",assUrl:"https://ancelmosd.github.io/marmoraria_assinar/assinar.html",logo:'',seq:0,etq:JSON.parse(JSON.stringify(ETQ_DEF))};
+var CFG_DEF=JSON.parse(JSON.stringify(cfg)),CFG_STR=['emp','tel','val','cond','info','prazo','condpag','formas','dadospag','obs','clausulas','end','cnpj','email','sbUrl','sbKey','assUrl'];
 function logoOk(x){return typeof x==='string'&&x.length<700000&&/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)}
 function assinOk(x){return typeof x==='string'&&x.length<400000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(x)}
 var UNS={mm:{nome:'mm',f:.001},cm:{nome:'cm',f:.01},m:{nome:'m',f:1},pol:{nome:'pol',f:.0254}};
@@ -4787,7 +4787,8 @@ function vProposta(){
   +'<div class="nao-imp"><h2>Texto para WhatsApp</h2><div class="caixa-info"><pre class="prop-txt">'+esc(txt)+'</pre></div></div>';
  return h;
 }
-function propFbBase(){return String(cfg.fbUrl||'').trim().replace(/\/+$/,'')}
+function propSbUrl(){return String(cfg.sbUrl||syncSt.sbUrl||'').trim().replace(/\/+$/,'')}
+function propSbKey(){return String(cfg.sbKey||syncSt.sbKey||'').trim()}
 function propMontarLink(id){
  var u=String(cfg.assUrl||'').trim().replace(/\/+$/,'');
  if(!u)return '';
@@ -4795,64 +4796,44 @@ function propMontarLink(id){
  return u+'?id='+encodeURIComponent(id);
 }
 function propPublicarLink(o){
- var fb=propFbBase(),u0=String(cfg.assUrl||'').trim();
- if(!fb||!u0){aviso='Configure a URL do Firebase e o link do assinar.html em Configurações › Documentos.';render();return}
+ var sb=propSbUrl(),sk=propSbKey(),u0=String(cfg.assUrl||'').trim();
+ if(!sb||!sk||!u0){aviso='Configure a URL/Chave do Supabase e o link do assinar.html em Configurações › Administrativo.';render();return}
  var propEl=document.getElementById('prop');if(!propEl)return;
  var clone=propEl.cloneNode(true),box=clone.querySelector('#cli-ass-box');
  if(box)box.textContent=o.cliente||'';
  var id=usrRand(18,'abcdefghijklmnopqrstuvwxyz0123456789'),link=propMontarLink(id),c=propCli(o);
- var payload={
-  html:clone.outerHTML,
-  cliente:o.cliente||'',
-  doc:(c&&c.doc)?c.doc:'',
-  emp:cfg.emp||'',
-  telEmp:cfg.tel||'',
-  num:numTxt(o),
-  criado:new Date().toISOString()
- };
  aviso='';avisoSucesso='Gerando link online...';render();
- fetch(fb+'/propostas/'+encodeURIComponent(id)+'.json',{
-  method:'PUT',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify(payload)
+ fetch(sb+'/rest/v1/rpc/pub_proposta',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':sk,'Authorization':'Bearer '+sk},
+  body:JSON.stringify({p_id:id,p_html:clone.outerHTML,p_cliente:o.cliente||'',p_doc:(c&&c.doc)?c.doc:'',p_emp:cfg.emp||'',p_tel:cfg.tel||'',p_num:numTxt(o)})
  }).then(function(r){
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+(t?': '+t.slice(0,60):''))});
+  return r.json();
+ }).then(function(){
   o.linkId=id;o.linkUrl=link;
   delete o.assinCli;delete o.assinadoPor;delete o.assinadoDoc;delete o.assinadoEm;
   gravar();
   copiarTxt(link,function(ok){
-   aviso='';
-   avisoSucesso=ok?'Link gerado e copiado! Cole no WhatsApp do cliente.':'Link gerado! Use "Copiar link" ou "Enviar link no Whats".';
+   aviso='';avisoSucesso=ok?'Link gerado e copiado! Cole no WhatsApp do cliente.':'Link gerado! Use "Copiar link" ou "Enviar link no Whats".';
    if(tela==='proposta'&&propId===o.id)render();
   });
- }).catch(function(e){
-  avisoSucesso='';aviso='Não foi possível gerar o link ('+e.message+'). Confira a URL e as Regras do Firebase.';render();
- });
+ }).catch(function(e){avisoSucesso='';aviso='Não foi possível gerar o link ('+e.message+'). Confira a URL/Chave do Supabase.';render()});
 }
 function propVerificarAssinatura(o,silencioso){
- var fb=propFbBase();
- if(!fb||!o||!o.linkId)return;
- fetch(fb+'/assinaturas/'+encodeURIComponent(o.linkId)+'.json').then(function(r){
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  return r.json();
- }).then(function(d){
-  if(!d||!assinOk(d.assinCli)){
-   if(!silencioso){avisoSucesso='';aviso='O cliente ainda não assinou por este link.';if(tela==='proposta'&&propId===o.id)render()}
-   return;
-  }
-  o.assinCli=d.assinCli;
-  o.assinadoPor=String(d.assinadoPor||o.cliente||'').trim();
-  o.assinadoDoc=String(d.assinadoDoc||'').trim();
+ var sb=propSbUrl(),sk=propSbKey();if(!sb||!sk||!o||!o.linkId)return;
+ fetch(sb+'/rest/v1/rpc/ler_assinatura',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':sk,'Authorization':'Bearer '+sk},
+  body:JSON.stringify({p_id:o.linkId})
+ }).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){
+  if(!d||!assinOk(d.assinCli)){if(!silencioso){avisoSucesso='';aviso='O cliente ainda não assinou por este link.';if(tela==='proposta'&&propId===o.id)render()}return}
+  o.assinCli=d.assinCli;o.assinadoPor=String(d.assinadoPor||o.cliente||'').trim();o.assinadoDoc=String(d.assinadoDoc||'').trim();
   o.assinadoEm=/^\d{4}-\d{2}-\d{2}/.test(d.assinadoEm||'')?d.assinadoEm.slice(0,10):hojeISO();
-  if(stDe(o)==='pendente'){
-   o.status='aprovado';
-   if(!o.pedido)o.pedido={data:hojeISO(),obs:'Assinado pelo cliente via link online'};
-  }
+  if(stDe(o)==='pendente'){o.status='aprovado';if(!o.pedido)o.pedido={data:hojeISO(),obs:'Assinado pelo cliente via link online'}}
   gravar();aviso='';avisoSucesso='✓ Assinatura recebida! O orçamento foi marcado como Aprovado.';
   if(tela==='proposta'&&propId===o.id)render();
- }).catch(function(){
-  if(!silencioso){avisoSucesso='';aviso='Erro ao consultar o Firebase. Verifique sua internet.';render()}
- });
+ }).catch(function(){if(!silencioso){avisoSucesso='';aviso='Erro ao consultar o Supabase. Verifique sua internet.';render()}});
 }
 
 var STATUS=[['pendente','Pendente'],['aprovado','Aprovado'],['producao','Em produção'],['concluido','Concluído'],['cancelado','Cancelado']];
@@ -5352,10 +5333,7 @@ function vConfig(){
    +ip('cnpj','CNPJ','00.000.000/0001-00',' ')+ip('email','E-mail','',' ')+ip('tel','WhatsApp','',' ')+ip('val','Validade da proposta (dias)','15',' ')
    +'<label>Último nº de orçamento usado<input inputmode="numeric" data-pf="seq" value="'+esc(String(cfg.seq||0))+'"></label></div>'
    +'<p class="nota">Os orçamentos seguem uma contagem sequencial (#001, #002…). Informe aqui o último número que você já usou para continuar a partir dele.</p>'
-+'<h2>Assinatura Online (por link)</h2><div class="grade">'
-   +ip('fbUrl','URL do Firebase Realtime Database','https://seu-projeto-default-rtdb.firebaseio.com')
-   +ip('assUrl','URL da página assinar.html','https://seu-site.netlify.app/assinar.html')
-   +'</div>'
++'<p class="nota">As chaves do Supabase e a URL da página <strong>assinar.html</strong> ficam em <strong>Configurações › Administrativo</strong>.</p>'
    +'<h2>Logo da empresa</h2>'
    +(cfg.logo?'<div class="assin-prev"><img src="'+cfg.logo+'" alt="Logo"></div><button class="sec" data-a="logoremover">Remover logo</button>':'<p class="nota">Nenhuma logo adicionada.</p>')
    +'<input type="file" id="inplogo" accept="image/*" style="display:none"><button class="sec" data-a="logoescolher">'+(cfg.logo?'Trocar logo':'Escolher logo')+'</button>'
@@ -8613,34 +8591,48 @@ function vAdmin(){
  aplicar();
 })();
 
-/* ---------- V65: Sincronização em tempo real no Firebase (dados + fotos + usuários) ---------- */
-var KSYNC='marmoraria:sync:v1';
-var syncSt={fbUrl:'',syncKey:'',ts:{},pend:{},lastOk:0,msg:'',err:'',busy:false,novidade:false};
+/* ---------- V66: Sincronização em tempo real no Supabase (chaves em Administrativo) ---------- */
+var KSYNC='marmoraria:sbsync:v1';
+var syncSt={sbUrl:'',sbKey:'',syncKey:'',ts:{},pend:{},lastOk:0,err:'',busy:false,novidade:false};
 try{
  var _sy=JSON.parse(localStorage.getItem(KSYNC)||'null');
  if(_sy&&typeof _sy==='object'){
-  if(typeof _sy.fbUrl==='string')syncSt.fbUrl=_sy.fbUrl;
+  if(typeof _sy.sbUrl==='string')syncSt.sbUrl=_sy.sbUrl;
+  if(typeof _sy.sbKey==='string')syncSt.sbKey=_sy.sbKey;
   if(typeof _sy.syncKey==='string')syncSt.syncKey=_sy.syncKey;
   if(_sy.ts&&typeof _sy.ts==='object')syncSt.ts=_sy.ts;
   if(_sy.pend&&typeof _sy.pend==='object')syncSt.pend=_sy.pend;
  }
 }catch(e){}
-if(!syncSt.fbUrl&&cfg.fbUrl)syncSt.fbUrl=cfg.fbUrl;
+if(!syncSt.sbUrl&&cfg.sbUrl)syncSt.sbUrl=cfg.sbUrl;
+if(!syncSt.sbKey&&cfg.sbKey)syncSt.sbKey=cfg.sbKey;
 
 var _origSetItem=Storage.prototype.setItem;
-function fbSaveSyncSt(){
- try{_origSetItem.call(localStorage,KSYNC,JSON.stringify({fbUrl:syncSt.fbUrl,syncKey:syncSt.syncKey,ts:syncSt.ts,pend:syncSt.pend}))}catch(e){}
+function sbSaveSyncSt(){
+ try{_origSetItem.call(localStorage,KSYNC,JSON.stringify({sbUrl:syncSt.sbUrl,sbKey:syncSt.sbKey,syncKey:syncSt.syncKey,ts:syncSt.ts,pend:syncSt.pend}))}catch(e){}
 }
-function fbSyncUrl(){return String(syncSt.fbUrl||cfg.fbUrl||'').trim().replace(/\/+$/,'')}
-function fbSyncKey(){return String(syncSt.syncKey||'').trim()}
-function fbSyncAtivo(){return !!(fbSyncUrl()&&fbSyncKey().length>=20)}
-function fbSafeKey(id){return String(id||'').replace(/[^a-zA-Z0-9_-]/g,'_')}
+function sbUrl(){return String(syncSt.sbUrl||cfg.sbUrl||'').trim().replace(/\/+$/,'')}
+function sbKey(){return String(syncSt.sbKey||cfg.sbKey||'').trim()}
+function sbSyncKey(){return String(syncSt.syncKey||'').trim()}
+function sbSyncAtivo(){return !!(sbUrl()&&sbKey()&&sbSyncKey().length>=20)}
+
+function sbRpc(fn,params){
+ var u=sbUrl(),k=sbKey();
+ return fetch(u+'/rest/v1/rpc/'+fn,{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':k,'Authorization':'Bearer '+k},
+  body:JSON.stringify(params||{})
+ }).then(function(r){
+  if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+(t?': '+t.slice(0,80):''))});
+  return r.json();
+ });
+}
 
 var FB_SECS={
  'marmoraria:orcamentos:v1':{sec:'orcamentos',get:function(){return lista},set:function(v){if(Array.isArray(v)){lista=v;numerarLista()}}},
  'marmoraria:clientes:v1':{sec:'clientes',get:function(){return clientes},set:function(v){if(Array.isArray(v))clientes=v}},
  'marmoraria:estoque:v1':{sec:'estoque',get:function(){return est},set:function(v){if(v&&typeof v==='object')est=Object.assign({materiais:[],retalhos:[],insumos:[],compl:[]},v)}},
- 'marmoraria:config:v1':{sec:'config',get:function(){return cfg},set:function(v){if(v&&typeof v==='object'){var uF=cfg.fbUrl,uA=cfg.assUrl;cfg=Object.assign({},CFG_DEF,v);if(!cfg.fbUrl&&uF)cfg.fbUrl=uF;if(!cfg.assUrl&&uA)cfg.assUrl=uA;aplicarTema()}}},
+ 'marmoraria:config:v1':{sec:'config',get:function(){return cfg},set:function(v){if(v&&typeof v==='object'){var uS=cfg.sbUrl,uK=cfg.sbKey,uA=cfg.assUrl;cfg=Object.assign({},CFG_DEF,v);if(!cfg.sbUrl&&uS)cfg.sbUrl=uS;if(!cfg.sbKey&&uK)cfg.sbKey=uK;if(!cfg.assUrl&&uA)cfg.assUrl=uA;aplicarTema()}}},
  'marmoraria:bordas:v1':{sec:'bordas',get:function(){return bordas},set:function(v){if(Array.isArray(v)&&v.length)bordas=v}},
  'marmoraria:frontalespelho:v1':{sec:'frontalespelho',get:function(){return frontalEspelhoPrecos},set:function(v){if(v&&typeof v==='object')frontalEspelhoPrecos=Object.assign({},FRONTAL_ESPELHO_PADRAO,v)}},
  'marmoraria:recortes:v1':{sec:'recortes',get:function(){return recortesPrecos},set:function(v){if(v&&typeof v==='object')recortesPrecos=Object.assign({},RECORTES_PADRAO,v)}},
@@ -8666,180 +8658,185 @@ var FB_BY_SEC={};Object.keys(FB_SECS).forEach(function(k){FB_BY_SEC[FB_SECS[k].s
  }
 })();
 
-function fbAtualizaBar(){
+function sbAtualizaBar(){
  var bar=document.getElementById('fb-sync-bar');if(!bar)return;
- if(!fbSyncAtivo()){bar.style.display='none';return}
+ if(!sbSyncAtivo()){bar.style.display='none';return}
  bar.style.display='flex';
  var pendN=Object.keys(syncSt.pend||{}).length,txt='',cor='var(--mute)';
- if(syncSt.busy){txt='☁️ Sincronizando com o Firebase...';cor='var(--verde)'}
+ if(syncSt.busy){txt='☁️ Sincronizando com Supabase...';cor='var(--verde)'}
  else if(syncSt.err){txt='⚠️ '+esc(syncSt.err)+(pendN?' ('+pendN+' pendente(s))':'');cor='var(--err)'}
  else if(pendN){txt='☁️ Alterações aguardando envio...';cor='var(--warn)'}
- else if(syncSt.lastOk){var d=new Date(syncSt.lastOk);txt='☁️ Sincronizado às '+p2(d.getHours())+':'+p2(d.getMinutes());cor='var(--sucesso)'}
- else{txt='☁️ Nuvem conectada';cor='var(--mute)'}
+ else if(syncSt.lastOk){var d=new Date(syncSt.lastOk);txt='☁️ Sincronizado (Supabase) às '+p2(d.getHours())+':'+p2(d.getMinutes());cor='var(--sucesso)'}
+ else{txt='☁️ Supabase conectado';cor='var(--mute)'}
  bar.innerHTML='<span style="color:'+cor+';font-weight:600">'+txt+'</span>'
   +'<span style="display:flex;gap:10px">'
   +(syncSt.novidade?'<button type="button" class="link" style="font-size:12.5px;padding:0" data-fba="aplicarnow">🔄 Aplicar novidades</button>':'')
   +'<button type="button" class="link" style="font-size:12.5px;padding:0" data-fba="syncnow">↻ Atualizar</button>'
-  +'<button type="button" class="link" style="font-size:12.5px;padding:0" data-fba="ircfg">⚙️ Nuvem</button></span>';
+  +((!usrControle()||usrAdmin())?'<button type="button" class="link" style="font-size:12.5px;padding:0" data-fba="ircfg">⚙️ Nuvem</button>':'')
+  +'</span>';
 }
 
-function fbEditandoAgora(){
+function sbEditandoAgora(){
  return tela==='novo'||(tela==='visitas'&&!!visEd)||(tela==='comercial'&&!!comEd)||(tela==='contratos'&&!!conEd)||(tela==='financeiro'&&!!finEd)||!!modalDim||!!IM;
 }
 
-var _fbTimer=null;
-function fbMarkDirty(sec){
+var _sbTimer=null;
+function sbMarkDirty(sec){
  syncSt.pend=syncSt.pend||{};syncSt.pend[sec]=Date.now();
- fbSaveSyncSt();fbAtualizaBar();
- if(!fbSyncAtivo())return;
- clearTimeout(_fbTimer);_fbTimer=setTimeout(fbPushDirty,1800);
+ sbSaveSyncSt();sbAtualizaBar();
+ if(!sbSyncAtivo())return;
+ clearTimeout(_sbTimer);_sbTimer=setTimeout(sbPushDirty,1800);
 }
 
 Storage.prototype.setItem=function(k,v){
  _origSetItem.apply(this,arguments);
- if(this===localStorage&&!window.__fbApplying&&FB_SECS[k]){
+ if(this===localStorage&&!window.__sbApplying&&FB_SECS[k]){
   var sec=FB_SECS[k].sec;
   if(sec==='usuarios'&&usrControle()&&!usrAdmin())return;
-  if(k==='marmoraria:config:v1'&&cfg.fbUrl&&!syncSt.fbUrl){syncSt.fbUrl=cfg.fbUrl;fbSaveSyncSt()}
-  fbMarkDirty(sec);
+  if(k==='marmoraria:config:v1'){
+   if(cfg.sbUrl&&!syncSt.sbUrl)syncSt.sbUrl=cfg.sbUrl;
+   if(cfg.sbKey&&!syncSt.sbKey)syncSt.sbKey=cfg.sbKey;
+   sbSaveSyncSt();
+  }
+  sbMarkDirty(sec);
  }
 };
 
-var fbMediaWait={};
-function fbUploadMedia(id,dataUrl){
- if(!fbSyncAtivo()||!id||!dataUrl)return;
- fetch(fbSyncUrl()+'/app_media/'+encodeURIComponent(fbSyncKey())+'/'+fbSafeKey(id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(dataUrl)}).catch(function(){});
+var sbMediaWait={};
+function sbUploadMedia(id,dataUrl){
+ if(!sbSyncAtivo()||!id||!dataUrl)return;
+ sbRpc('media_put',{p_chave:sbSyncKey(),p_id:id,p_data:dataUrl}).catch(function(){});
 }
-function fbDeleteMedia(id){
- if(!fbSyncAtivo()||!id)return;
- fetch(fbSyncUrl()+'/app_media/'+encodeURIComponent(fbSyncKey())+'/'+fbSafeKey(id)+'.json',{method:'DELETE'}).catch(function(){});
+function sbDeleteMedia(id){
+ if(!sbSyncAtivo()||!id)return;
+ sbRpc('media_del',{p_chave:sbSyncKey(),p_id:id}).catch(function(){});
 }
-function fbFetchMedia(id,cb){
- if(!fbSyncAtivo()||!id){if(cb)cb('');return}
- if(fbMediaWait[id]){if(cb)fbMediaWait[id].push(cb);return}
- fbMediaWait[id]=cb?[cb]:[];
- fetch(fbSyncUrl()+'/app_media/'+encodeURIComponent(fbSyncKey())+'/'+fbSafeKey(id)+'.json').then(function(r){return r.ok?r.json():null}).then(function(d){
-  var cbs=fbMediaWait[id]||[];delete fbMediaWait[id];
-  if(typeof d==='string'&&d.indexOf('data:image/')===0){
-   window.__fbApplying=true;try{_origMediaSalvar(id,d)}catch(x){}window.__fbApplying=false;
-   mediaCache[id]=d;
-   Array.prototype.forEach.call(document.querySelectorAll('img[data-mid="'+id+'"]'),function(im){im.src=d});
-   cbs.forEach(function(fn){try{fn(d)}catch(x){}});
+function sbFetchMedia(id,cb){
+ if(!sbSyncAtivo()||!id){if(cb)cb('');return}
+ if(sbMediaWait[id]){if(cb)sbMediaWait[id].push(cb);return}
+ sbMediaWait[id]=cb?[cb]:[];
+ sbRpc('media_get',{p_chave:sbSyncKey(),p_id:id}).then(function(d){
+  var cbs=sbMediaWait[id]||[];delete sbMediaWait[id];
+  var v=d&&d.data;
+  if(typeof v==='string'&&v.indexOf('data:image/')===0){
+   window.__sbApplying=true;try{_origMediaSalvar(id,v)}catch(x){}window.__sbApplying=false;
+   mediaCache[id]=v;
+   Array.prototype.forEach.call(document.querySelectorAll('img[data-mid="'+id+'"]'),function(im){im.src=v});
+   cbs.forEach(function(fn){try{fn(v)}catch(x){}});
   }else{cbs.forEach(function(fn){try{fn('')}catch(x){}})}
- }).catch(function(){var cbs=fbMediaWait[id]||[];delete fbMediaWait[id];cbs.forEach(function(fn){try{fn('')}catch(x){}})});
+ }).catch(function(){var cbs=sbMediaWait[id]||[];delete sbMediaWait[id];cbs.forEach(function(fn){try{fn('')}catch(x){}})});
 }
 var _origMediaSalvar=mediaSalvar,_origMediaApagar=mediaApagar,_origMediaBuscar=mediaBuscar;
 mediaSalvar=function(id,dataUrl,cb){
  _origMediaSalvar(id,dataUrl,cb);
- if(!window.__fbApplying&&fbSyncAtivo()&&id&&dataUrl)fbUploadMedia(id,dataUrl);
+ if(!window.__sbApplying&&sbSyncAtivo()&&id&&dataUrl)sbUploadMedia(id,dataUrl);
 };
 mediaApagar=function(id){
  _origMediaApagar(id);
- if(!window.__fbApplying&&fbSyncAtivo()&&id)fbDeleteMedia(id);
+ if(!window.__sbApplying&&sbSyncAtivo()&&id)sbDeleteMedia(id);
 };
 mediaBuscar=function(id,cb){
  if(!id)return;
  if(mediaCache[id]){if(cb)cb(mediaCache[id]);return}
  _origMediaBuscar(id,function(v){
   if(v){if(cb)cb(v);return}
-  if(fbSyncAtivo())fbFetchMedia(id,cb);else if(cb)cb('');
+  if(sbSyncAtivo())sbFetchMedia(id,cb);else if(cb)cb('');
  });
 };
 
-function fbPushDirty(){
- if(!fbSyncAtivo())return Promise.resolve();
+function sbPushDirty(){
+ if(!sbSyncAtivo())return Promise.resolve();
  var pends=Object.keys(syncSt.pend||{});if(!pends.length)return Promise.resolve();
- var patch={},enviados={};
+ var itens=[],enviados={};
  pends.forEach(function(sec){
   var info=FB_BY_SEC[sec];if(!info)return;
   var t=syncSt.pend[sec]||Date.now();
-  patch[sec]=info.fn.get();patch['ts/'+sec]=t;enviados[sec]=t;
+  itens.push({sec:sec,dados:info.fn.get(),ts:t});enviados[sec]=t;
  });
- syncSt.busy=true;syncSt.err='';fbAtualizaBar();
- return fetch(fbSyncUrl()+'/app_dados/'+encodeURIComponent(fbSyncKey())+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)}).then(function(r){
-  if(!r.ok)throw new Error('HTTP '+r.status);
+ syncSt.busy=true;syncSt.err='';sbAtualizaBar();
+ return sbRpc('sync_push',{p_chave:sbSyncKey(),p_itens:itens}).then(function(){
   Object.keys(enviados).forEach(function(sec){
    syncSt.ts[sec]=enviados[sec];
    if(syncSt.pend&&syncSt.pend[sec]===enviados[sec])delete syncSt.pend[sec];
   });
-  syncSt.lastOk=Date.now();syncSt.busy=false;syncSt.err='';fbSaveSyncSt();fbAtualizaBar();
- }).catch(function(e){syncSt.busy=false;syncSt.err='Erro ao salvar ('+e.message+')';fbAtualizaBar()});
+  syncSt.lastOk=Date.now();syncSt.busy=false;syncSt.err='';sbSaveSyncSt();sbAtualizaBar();
+ }).catch(function(e){syncSt.busy=false;syncSt.err='Erro ao salvar ('+e.message+')';sbAtualizaBar()});
 }
 
-function fbPushAll(incluirFotos){
- if(!fbSyncAtivo())return Promise.resolve();
- var now=Date.now(),obj={ts:{}};
- Object.keys(FB_BY_SEC).forEach(function(sec){obj[sec]=FB_BY_SEC[sec].fn.get();obj.ts[sec]=now});
- syncSt.busy=true;syncSt.err='';fbAtualizaBar();
- return fetch(fbSyncUrl()+'/app_dados/'+encodeURIComponent(fbSyncKey())+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}).then(function(r){
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  Object.keys(obj.ts).forEach(function(sec){syncSt.ts[sec]=now});
-  syncSt.pend={};syncSt.lastOk=Date.now();syncSt.busy=false;syncSt.err='';fbSaveSyncSt();fbAtualizaBar();
-  if(incluirFotos)mediaExportarTudo(function(med){Object.keys(med||{}).forEach(function(mid){fbUploadMedia(mid,med[mid])})});
- }).catch(function(e){syncSt.busy=false;syncSt.err='Falha ao enviar ('+e.message+')';fbAtualizaBar();throw e});
+function sbPushAll(incluirFotos){
+ if(!sbSyncAtivo())return Promise.resolve();
+ var now=Date.now(),itens=[];
+ Object.keys(FB_BY_SEC).forEach(function(sec){itens.push({sec:sec,dados:FB_BY_SEC[sec].fn.get(),ts:now})});
+ syncSt.busy=true;syncSt.err='';sbAtualizaBar();
+ return sbRpc('sync_push',{p_chave:sbSyncKey(),p_itens:itens}).then(function(){
+  itens.forEach(function(x){syncSt.ts[x.sec]=now});
+  syncSt.pend={};syncSt.lastOk=Date.now();syncSt.busy=false;syncSt.err='';sbSaveSyncSt();sbAtualizaBar();
+  if(incluirFotos)mediaExportarTudo(function(med){Object.keys(med||{}).forEach(function(mid){sbUploadMedia(mid,med[mid])})});
+ }).catch(function(e){syncSt.busy=false;syncSt.err='Falha ao enviar ('+e.message+')';sbAtualizaBar();throw e});
 }
 
-function fbAplicarSecao(sec,val,ts){
+function sbAplicarSecao(sec,val,ts){
  var info=FB_BY_SEC[sec];if(!info||val==null)return false;
- window.__fbApplying=true;
+ window.__sbApplying=true;
  try{info.fn.set(val);_origSetItem.call(localStorage,info.lsKey,JSON.stringify(info.fn.get()));syncSt.ts[sec]=ts}
- finally{window.__fbApplying=false}
+ finally{window.__sbApplying=false}
  return true;
 }
 
-function fbTemDadosLocais(){
+function sbTemDadosLocais(){
  return !!(lista.length||clientes.length||totalEst(est)||comLista.length||visLista.length||conLista.length||finLanc.length);
 }
 
-var _fbPullLock=false;
-function fbPull(inicial,forcar){
- if(!fbSyncAtivo()||_fbPullLock)return Promise.resolve();
- _fbPullLock=true;
- var base=fbSyncUrl()+'/app_dados/'+encodeURIComponent(fbSyncKey());
- if(inicial){syncSt.busy=true;fbAtualizaBar()}
- return fetch(base+'/ts.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(remTs){
-  if(!remTs){_fbPullLock=false;syncSt.busy=false;fbAtualizaBar();if(inicial&&fbTemDadosLocais())return fbPushAll(true);return}
+var _sbPullLock=false;
+function sbPull(inicial,forcar){
+ if(!sbSyncAtivo()||_sbPullLock)return Promise.resolve();
+ _sbPullLock=true;
+ if(inicial){syncSt.busy=true;sbAtualizaBar()}
+ return sbRpc('sync_ts',{p_chave:sbSyncKey()}).then(function(remTs){
+  remTs=remTs||{};
+  var keys=Object.keys(remTs);
+  if(!keys.length){_sbPullLock=false;syncSt.busy=false;sbAtualizaBar();if(inicial&&sbTemDadosLocais())return sbPushAll(true);return}
   var baixar=[];
-  Object.keys(remTs).forEach(function(sec){
+  keys.forEach(function(sec){
    var rt=Number(remTs[sec])||0,lt=Number(syncSt.ts[sec])||0;
    if(forcar||(rt>lt&&!(syncSt.pend&&syncSt.pend[sec])))baixar.push(sec);
   });
   if(!baixar.length){
-   _fbPullLock=false;syncSt.busy=false;syncSt.lastOk=Date.now();syncSt.err='';fbSaveSyncSt();fbAtualizaBar();
-   if(Object.keys(syncSt.pend||{}).length)return fbPushDirty();return;
+   _sbPullLock=false;syncSt.busy=false;syncSt.lastOk=Date.now();syncSt.err='';sbSaveSyncSt();sbAtualizaBar();
+   if(Object.keys(syncSt.pend||{}).length)return sbPushDirty();return;
   }
-  if(!forcar&&fbEditandoAgora()){_fbPullLock=false;syncSt.busy=false;syncSt.novidade=true;fbAtualizaBar();return}
-  var req=baixar.length>2
-   ?fetch(base+'.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(all){if(all)baixar.forEach(function(sec){fbAplicarSecao(sec,all[sec],Number((all.ts&&all.ts[sec])||remTs[sec])||Date.now())})})
-   :Promise.all(baixar.map(function(sec){return fetch(base+'/'+encodeURIComponent(sec)+'.json').then(function(r){return r.ok?r.json():null}).then(function(val){fbAplicarSecao(sec,val,Number(remTs[sec])||Date.now())})}));
-  return req.then(function(){
-   _fbPullLock=false;syncSt.busy=false;syncSt.novidade=false;syncSt.lastOk=Date.now();syncSt.err='';
-   fbSaveSyncSt();fbAtualizaBar();render();
-   if(Object.keys(syncSt.pend||{}).length)return fbPushDirty();
+  if(!forcar&&sbEditandoAgora()){_sbPullLock=false;syncSt.busy=false;syncSt.novidade=true;sbAtualizaBar();return}
+  return sbRpc('sync_pull',{p_chave:sbSyncKey(),p_secs:baixar}).then(function(map){
+   if(map)baixar.forEach(function(sec){if(map[sec])sbAplicarSecao(sec,map[sec].dados,Number(map[sec].ts)||Date.now())});
+   _sbPullLock=false;syncSt.busy=false;syncSt.novidade=false;syncSt.lastOk=Date.now();syncSt.err='';
+   sbSaveSyncSt();sbAtualizaBar();render();
+   if(Object.keys(syncSt.pend||{}).length)return sbPushDirty();
   });
- }).catch(function(){_fbPullLock=false;syncSt.busy=false;syncSt.err='Offline / erro de conexão';fbAtualizaBar()});
+ }).catch(function(){_sbPullLock=false;syncSt.busy=false;syncSt.err='Offline / erro Supabase';sbAtualizaBar()});
 }
 
 (function(){
  try{
-  var qs=new URLSearchParams(location.search),fb=qs.get('fb'),k=qs.get('k'),au=qs.get('au');
-  if(fb&&k&&k.length>=20){
-   syncSt.fbUrl=fb.trim().replace(/\/+$/,'');syncSt.syncKey=k.trim();syncSt.ts={};syncSt.pend={};
-   cfg.fbUrl=syncSt.fbUrl;if(au)cfg.assUrl=au.trim();
-   fbSaveSyncSt();_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg));
+  var qs=new URLSearchParams(location.search),sb=qs.get('sb'),ak=qs.get('ak'),k=qs.get('k'),au=qs.get('au');
+  if(sb&&ak&&k&&k.length>=20){
+   syncSt.sbUrl=sb.trim().replace(/\/+$/,'');syncSt.sbKey=ak.trim();syncSt.syncKey=k.trim();syncSt.ts={};syncSt.pend={};
+   cfg.sbUrl=syncSt.sbUrl;cfg.sbKey=syncSt.sbKey;if(au)cfg.assUrl=au.trim();
+   sbSaveSyncSt();_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg));
    if(history&&history.replaceState)history.replaceState(null,'',location.pathname);
   }
  }catch(e){}
 })();
 
-function fbSyncCfgHtml(){
- var url=fbSyncUrl(),k=fbSyncKey(),ativo=fbSyncAtivo();
- var h='<div class="caixa-info" style="border:2px solid var(--verde);margin-bottom:10px">'
-  +'<strong style="font-size:15px">☁️ Sincronização Online (Firebase)</strong>'
-  +'<p class="nota" style="margin:4px 0 8px">Sincronize automaticamente orçamentos, clientes, estoque, usuários e fotos entre computador e celular.</p>'
+function sbSyncCfgHtml(){
+ var url=sbUrl(),ak=sbKey(),k=sbSyncKey(),ativo=sbSyncAtivo();
+ var h='<div class="caixa-info" style="border:2px solid var(--verde);margin-bottom:12px">'
+  +'<strong style="font-size:15px">☁️ Conexão Supabase (Nuvem e Assinatura Online)</strong>'
+  +'<p class="nota" style="margin:4px 0 8px">Área restrita ao Administrador. Sincroniza orçamentos, clientes, estoque, usuários e fotos, além do link de assinatura para clientes.</p>'
   +'<div class="grade">'
-  +'<label class="cheio">URL do Firebase Realtime Database<input data-fbsync="fbUrl" value="'+esc(url)+'" placeholder="https://seu-projeto-default-rtdb.firebaseio.com"></label>'
-  +'<label class="cheio">Chave secreta de sincronização (mínimo 20 caracteres)<input data-fbsync="syncKey" value="'+esc(k)+'" placeholder="Crie uma chave forte ou clique em Gerar chave"></label>'
+  +'<label class="cheio">Project URL do Supabase<input data-fbsync="sbUrl" value="'+esc(url)+'" placeholder="https://xxxx.supabase.co"></label>'
+  +'<label class="cheio">Chave pública (anon, começa com eyJ...)<input data-fbsync="sbKey" value="'+esc(ak)+'" placeholder="eyJ..."></label>'
+  +'<label class="cheio">URL da página assinar.html<input data-fbsync="assUrl" value="'+esc(cfg.assUrl||'')+'" placeholder="https://marmorariaassinar.vercel.app/assinar.html"></label>'
+  +'<label class="cheio">Chave secreta da empresa (mínimo 20 caracteres)<input data-fbsync="syncKey" value="'+esc(k)+'" placeholder="Crie uma chave forte ou clique em Gerar chave"></label>'
   +'</div><div class="opcoes" style="margin-top:8px">'
   +'<button type="button" class="sec" data-fba="gerarkey">🎲 Gerar chave forte</button>'
   +'<button type="button" class="primario" data-fba="conectar">☁️ Conectar e Sincronizar</button></div>';
@@ -8855,11 +8852,11 @@ function fbSyncCfgHtml(){
 var _origRender=render;
 render=function(){
  _origRender();
- fbAtualizaBar();
- if(tela==='config'&&abaCfg==='backup'){
+ sbAtualizaBar();
+ if(tela==='config'&&abaCfg==='admin'&&(!usrControle()||usrAdmin())){
   var alvo=app.querySelector('h2');
   if(alvo&&!document.getElementById('fb-cfg-wrap')){
-   var div=document.createElement('div');div.id='fb-cfg-wrap';div.innerHTML=fbSyncCfgHtml();
+   var div=document.createElement('div');div.id='fb-cfg-wrap';div.innerHTML=sbSyncCfgHtml();
    alvo.parentNode.insertBefore(div,alvo);
   }
  }
@@ -8867,44 +8864,48 @@ render=function(){
 
 document.addEventListener('input',function(e){
  var t=e.target;if(!t||!t.dataset||!t.dataset.fbsync)return;
- if(t.dataset.fbsync==='fbUrl'){syncSt.fbUrl=t.value.trim().replace(/\/+$/,'');cfg.fbUrl=syncSt.fbUrl;_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg))}
- else if(t.dataset.fbsync==='syncKey'){syncSt.syncKey=t.value.trim()}
- fbSaveSyncSt();fbAtualizaBar();
+ var f0=t.dataset.fbsync;
+ if(f0==='sbUrl'){syncSt.sbUrl=t.value.trim().replace(/\/+$/,'');cfg.sbUrl=syncSt.sbUrl;_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg))}
+ else if(f0==='sbKey'){syncSt.sbKey=t.value.trim();cfg.sbKey=syncSt.sbKey;_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg))}
+ else if(f0==='assUrl'){cfg.assUrl=t.value.trim();_origSetItem.call(localStorage,KCFG,JSON.stringify(cfg))}
+ else if(f0==='syncKey'){syncSt.syncKey=t.value.trim()}
+ sbSaveSyncSt();sbAtualizaBar();
 });
 
 document.addEventListener('click',function(e){
  var b=e.target.closest?e.target.closest('[data-fba]'):null;if(!b)return;
  var a=b.dataset.fba;
- if(a==='ircfg'){tela='config';abaCfg='backup';aviso='';avisoSucesso='';render();return}
- if(a==='syncnow'){if(fbSyncAtivo())fbPushDirty().then(function(){return fbPull(true,false)});return}
- if(a==='aplicarnow'){fbPull(true,true);return}
- if(a==='gerarkey'){syncSt.syncKey='marm_'+usrRand(24,'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');fbSaveSyncSt();render();return}
+ if(a==='ircfg'){tela='config';abaCfg='admin';aviso='';avisoSucesso='';render();return}
+ if(a==='syncnow'){if(sbSyncAtivo())sbPushDirty().then(function(){return sbPull(true,false)});return}
+ if(a==='aplicarnow'){sbPull(true,true);return}
+ if(a==='gerarkey'){syncSt.syncKey='marm_'+usrRand(24,'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');sbSaveSyncSt();render();return}
  if(a==='conectar'){
-  if(!/^https?:\/\//i.test(fbSyncUrl())){aviso='Informe a URL do Firebase começando com https://';avisoSucesso='';render();return}
-  if(fbSyncKey().length<20){aviso='A chave precisa ter pelo menos 20 caracteres. Clique em "Gerar chave forte".';avisoSucesso='';render();return}
-  aviso='';avisoSucesso='Conectando ao Firebase...';render();
-  fetch(fbSyncUrl()+'/app_dados/'+encodeURIComponent(fbSyncKey())+'/ts.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(remTs){
-   if(!remTs)return fbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Conectado! Todos os dados e fotos foram enviados para o Firebase.';render()});
-   if(fbTemDadosLocais()&&!window.confirm('O Firebase já tem dados salvos e este aparelho também.\n\n• OK = Baixar do Firebase (substitui os locais)\n• Cancelar = Enviar os deste aparelho para o Firebase')){
-    return fbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Dados enviados para o Firebase!';render()});
+  if(!/^https?:\/\//i.test(sbUrl())||!sbKey()){aviso='Informe a Project URL e a Chave anon (eyJ...) do Supabase.';avisoSucesso='';render();return}
+  if(sbSyncKey().length<20){aviso='A chave da empresa precisa ter pelo menos 20 caracteres. Clique em "Gerar chave forte".';avisoSucesso='';render();return}
+  aviso='';avisoSucesso='Conectando ao Supabase...';render();
+  sbRpc('sync_ts',{p_chave:sbSyncKey()}).then(function(remTs){
+   var keys=remTs?Object.keys(remTs):[];
+   if(!keys.length)return sbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Conectado! Todos os dados e fotos foram enviados para o Supabase.';render()});
+   if(sbTemDadosLocais()&&!window.confirm('O Supabase já tem dados salvos e este aparelho também.\n\n• OK = Baixar do Supabase (substitui os locais)\n• Cancelar = Enviar os deste aparelho para o Supabase')){
+    return sbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Dados enviados para o Supabase!';render()});
    }
-   return fbPull(true,true).then(function(){aviso='';avisoSucesso='✓ Dados baixados do Firebase!';render()});
-  }).catch(function(err){avisoSucesso='';aviso='Erro ao conectar ('+err.message+'). Confira a URL e as Regras.';render()});
+   return sbPull(true,true).then(function(){aviso='';avisoSucesso='✓ Dados baixados do Supabase!';render()});
+  }).catch(function(err){avisoSucesso='';aviso='Erro ao conectar ('+err.message+'). Confira URL, Chave e se rodou o SQL.';render()});
   return;
  }
- if(a==='pushall'){if(fbSyncAtivo()&&window.confirm('Enviar todos os dados e fotos deste aparelho para o Firebase?'))fbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Tudo enviado para o Firebase!';render()});return}
- if(a==='pullall'){if(fbSyncAtivo()&&window.confirm('Baixar todos os dados do Firebase para este aparelho?'))fbPull(true,true).then(function(){aviso='';avisoSucesso='✓ Dados atualizados!';render()});return}
+ if(a==='pushall'){if(sbSyncAtivo()&&window.confirm('Enviar todos os dados e fotos deste aparelho para o Supabase?'))sbPushAll(true).then(function(){aviso='';avisoSucesso='✓ Tudo enviado para o Supabase!';render()});return}
+ if(a==='pullall'){if(sbSyncAtivo()&&window.confirm('Baixar todos os dados do Supabase para este aparelho?'))sbPull(true,true).then(function(){aviso='';avisoSucesso='✓ Dados atualizados!';render()});return}
  if(a==='copiarparear'){
-  if(!fbSyncAtivo())return;
-  var link=location.origin+location.pathname+'?fb='+encodeURIComponent(fbSyncUrl())+'&k='+encodeURIComponent(fbSyncKey())+(cfg.assUrl?'&au='+encodeURIComponent(cfg.assUrl):'');
+  if(!sbSyncAtivo())return;
+  var link=location.origin+location.pathname+'?sb='+encodeURIComponent(sbUrl())+'&ak='+encodeURIComponent(sbKey())+'&k='+encodeURIComponent(sbSyncKey())+(cfg.assUrl?'&au='+encodeURIComponent(cfg.assUrl):'');
   copiarTxt(link,function(ok){aviso=ok?'':'Não foi possível copiar.';avisoSucesso=ok?'Link de pareamento copiado!':'';render()});
  }
 });
 
-window.addEventListener('online',function(){if(fbSyncAtivo())fbPushDirty()});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&fbSyncAtivo())fbPull(false,false)});
-setInterval(function(){if(document.visibilityState==='visible'&&fbSyncAtivo())fbPull(false,false)},25000);
-if(fbSyncAtivo())setTimeout(function(){fbPull(true,false)},200);
+window.addEventListener('online',function(){if(sbSyncAtivo())sbPushDirty()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&sbSyncAtivo())sbPull(false,false)});
+setInterval(function(){if(document.visibilityState==='visible'&&sbSyncAtivo())sbPull(false,false)},25000);
+if(sbSyncAtivo())setTimeout(function(){sbPull(true,false)},200);
 
 numerarLista();
 syncClientesAvulsos();

@@ -89,12 +89,19 @@ button{font:inherit;cursor:pointer}
 <body>
 <div class="wrap" id="raiz"><div class="estado">Carregando proposta...</div></div>
 <script>
-var FB_URL = "https://assinar-a24b6-default-rtdb.firebaseio.com";
+var SB_URL = "https://egywzrmljflkbdmkqoih.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVneXd6cm1samZsa2JkbWtxb2loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDYwMTUsImV4cCI6MjExMTQ4MjAxNX0.t_u8AIdW_DhpVc3EnjRONOMdyUoZXBLBpgN2RkuP2Qg";
 var raiz = document.getElementById('raiz');
 var id = new URLSearchParams(location.search).get('id') || '';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmtBR(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''}
-function fb(){return FB_URL.replace(/\/+$/,'')}
+function rpc(fn,body){
+ return fetch(SB_URL.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},
+  body:JSON.stringify(body||{})
+ }).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+}
 function aplicarAssinNoDoc(a){
  var box = document.getElementById('cli-ass-box');
  if(!box || !a) return;
@@ -104,15 +111,11 @@ function aplicarAssinNoDoc(a){
   + (dt?'<br><small>Assinado em '+esc(dt)+'</small>':'');
 }
 function iniciar(){
- if(!id || !FB_URL || FB_URL.indexOf('SEU-PROJETO')>-1){
-  raiz.innerHTML='<div class="estado"><p class="err">Link inválido ou Firebase não configurado.</p></div>';
+ if(!id || !SB_URL || !SB_KEY || SB_URL.indexOf('SEU-PROJETO')>-1){
+  raiz.innerHTML='<div class="estado"><p class="err">Link inválido ou Supabase não configurado.</p></div>';
   return;
  }
- Promise.all([
-  fetch(fb()+'/propostas/'+encodeURIComponent(id)+'.json').then(function(r){return r.ok?r.json():null}),
-  fetch(fb()+'/assinaturas/'+encodeURIComponent(id)+'.json').then(function(r){return r.ok?r.json():null})
- ]).then(function(res){
-  var prop=res[0], ass=res[1];
+ rpc('ler_proposta',{p_id:id}).then(function(prop){
   if(!prop || !prop.html){
    raiz.innerHTML='<div class="estado"><p class="err">Proposta não encontrada.</p><p class="nota">Verifique com a marmoraria se o link está correto.</p></div>';
    return;
@@ -144,8 +147,8 @@ function iniciar(){
    + (waUrl ? '<a href="'+waUrl+'" target="_blank" rel="noopener" style="text-decoration:none"><button type="button" class="sec" style="width:100%">💬 Avisar no WhatsApp</button></a>' : '')
    + '</div></section>';
 
-  if(ass && ass.assinCli){
-   aplicarAssinNoDoc(ass);
+  if(prop.ass && prop.ass.assinCli){
+   aplicarAssinNoDoc(prop.ass);
    document.getElementById('painel-assinar').style.display='none';
    document.getElementById('painel-pronto').style.display='flex';
    return;
@@ -171,22 +174,11 @@ function iniciar(){
    var cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,520/cw),oc=document.createElement('canvas');
    oc.width=Math.max(1,Math.round(cw*k));oc.height=Math.max(1,Math.round(ch*k));
    oc.getContext('2d').drawImage(cv,x0,y0,cw,ch,0,0,oc.width,oc.height);
-   var agora=new Date();
-   var payload={
-    assinCli:oc.toDataURL('image/png'),
-    assinadoPor:nome,
-    assinadoDoc:doc,
-    assinadoEm:agora.toISOString().slice(0,10),
-    assinadoBr:agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
-   };
+   var agora=new Date(), png=oc.toDataURL('image/png');
+   var assLocal={assinCli:png,assinadoPor:nome,assinadoDoc:doc,assinadoEm:agora.toISOString().slice(0,10),assinadoBr:agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
    msg.style.display='none'; bt.disabled=true; bt.textContent='Enviando assinatura...';
-   fetch(fb()+'/assinaturas/'+encodeURIComponent(id)+'.json',{
-    method:'PUT',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload)
-   }).then(function(r){
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    aplicarAssinNoDoc(payload);
+   rpc('assinar_proposta',{p_id:id,p_assin:png,p_por:nome,p_doc:doc,p_em:assLocal.assinadoEm,p_br:assLocal.assinadoBr}).then(function(){
+    aplicarAssinNoDoc(assLocal);
     document.getElementById('painel-assinar').style.display='none';
     document.getElementById('painel-pronto').style.display='flex';
    }).catch(function(){
