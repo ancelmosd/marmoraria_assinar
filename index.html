@@ -550,6 +550,15 @@ body.sem-nav .app-nav,body.sem-nav .app-top,body.sem-nav .app-bd{display:none !i
 .scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-mira{position:absolute;inset:20%;border:3px solid rgba(255,255,255,.92);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
 .scan-res pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;line-height:1.4}
+/* ---------- Código de barras na etiqueta ---------- */
+.pc-etq .e-box.tem-bar{grid-template-rows:minmax(0,1fr) auto}
+.pc-etq .e-box.tem-bar .e-esq{grid-column:1;grid-row:1}
+.pc-etq .e-box.tem-bar .e-dir{grid-column:2;grid-row:1;min-height:0}
+.pc-etq .e-box.tem-bar .e-mini svg,.pc-etq .e-box.tem-bar .e-iso svg{max-height:100%}
+.pc-etq .e-box.tem-bar .e-rod{grid-column:1/3;grid-row:2;display:flex;align-items:flex-end;gap:1.5mm;min-width:0;margin-top:.8mm}
+.pc-etq .e-box.tem-bar .e-rod .e-dt{flex:0 0 auto}
+.pc-etq .e-bar{flex:1 1 0;min-width:0;line-height:0;background:#fff}
+.pc-etq .e-bar svg{width:100%;height:100%;max-width:none;max-height:none;display:block}
 </style>
 </head>
 <body>
@@ -910,7 +919,7 @@ function gravar(){try{localStorage.setItem(KEY,JSON.stringify(lista));aviso=''}c
 function gravarEst(){try{localStorage.setItem(KEST,JSON.stringify(est));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
 function newId(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random()}
 
-var ETQ_DEF={preset:'termica100x60',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true,isoTipo:'solido',isoLw:.25,qr:true,qrMm:0};
+var ETQ_DEF={preset:'termica100x60',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true,isoTipo:'solido',isoLw:.25,qr:true,qrMm:0,codTipo:'qr'};
 var ETQ_PRESETS=[
  {id:'termica100x60',nome:'Térmica 100 × 60 mm (1 por folha)',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true},
  {id:'a4_33',nome:'Folha A4 · 33 etiquetas (63,5 × 25,4 mm · 3×11)',fw:210,fh:297,larg:63.5,alt:25.4,ms:12.7,me:7.2,eh:2.5,ev:0,cols:3,lins:11,borda:false},
@@ -933,7 +942,8 @@ function etqNorm(o){
   isoTipo:o.isoTipo==='hachurado'?'hachurado':'solido',
   isoLw:n('isoLw',.1,3,ETQ_DEF.isoLw),
   qr:o.qr!==undefined?!!o.qr:ETQ_DEF.qr,
-  qrMm:n('qrMm',0,60,0)
+  qrMm:n('qrMm',0,60,0),
+  codTipo:(o.codTipo==='qr'||o.codTipo==='barras'||o.codTipo==='nenhum')?o.codTipo:(o.qr===false?'nenhum':'qr')
  };
 }
 function etqCfg(){if(!cfg.etq||typeof cfg.etq!=='object')cfg.etq=etqNorm(ETQ_DEF);return cfg.etq}
@@ -5323,10 +5333,9 @@ function vConfig(){
    +'</div>'
    +'<p class="nota">Valores entre 0,15 e 0,35 deixam as linhas da isométrica e da mini-chapa bem finas e nítidas.</p>'
    +'<label class="chk"><input type="checkbox" data-etqb="1"'+(eq.borda?' checked':'')+'>Mostrar borda ao redor de cada etiqueta</label>'
-   +'<h2>QR code na etiqueta</h2>'
-   +'<label class="chk"><input type="checkbox" data-etqq="1"'+(eq.qr!==false?' checked':'')+'>Imprimir QR code com as informações da peça e do projeto</label>'
-   +'<div class="grade">'+inpE('qrMm','Tamanho do QR (mm · 0 = automático)')+'</div>'
-   +'<p class="nota">Leia com o menu Apoio › Scanner ou com a câmera do celular. Em etiquetas pequenas use pelo menos 15 mm para a leitura ficar fácil.</p>'
+   +'<h2>Código na etiqueta</h2>'
+   +'<div class="grade"><label>Tipo de código<select data-etqs="codTipo">'+[['qr','QR code (informações do projeto)'],['barras','Código de barras (identifica a peça)'],['nenhum','Nenhum']].map(function(o){return'<option value="'+o[0]+'"'+(eq.codTipo===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+inpE('qrMm','Tamanho do código (mm · 0 = automático)')+'</div>'
+   +'<p class="nota">QR code: o tamanho é o lado do quadrado e ele guarda cliente, projeto, peça, medidas e material. Código de barras (Code 128): o tamanho é a altura e ele guarda só o código da peça. Em ambos, o menu Apoio › Scanner mostra os dados do projeto. Em etiquetas pequenas, prefira o QR com pelo menos 15 mm ou barras com 6 mm de altura.</p>'
    +'<div id="etq-info">'+etqCalcHtml(eq)+'</div>'
    +'<div id="etq-prev" class="etq-prev-grid">'
    +'<div class="etq-prev-card"><strong>Distribuição na folha</strong>'+etqFolhaSvg(eq)+'</div>'
@@ -6177,13 +6186,14 @@ app.addEventListener('change',function(e){
  if(t.dataset.unidade!==undefined){if(UNS[t.value]){cfg.un=t.value;gravarCfg();render()}}
  else if(t.dataset.lw!==undefined){var vlw=parseFloat(String(t.value).replace(',','.'));if(!isNaN(vlw)){cfg.lw=Math.min(3,Math.max(.2,Math.round(vlw*100)/100));gravarCfg();render()}}
  else if(t.dataset.etq){var eq3=etqCfg(),k3=t.dataset.etq;t.value=t.dataset.etqint?String(eq3[k3]):etqFmt(eq3[k3])}
+ else if(t.dataset.etqs==='codTipo'){var eq7=etqCfg();eq7.codTipo=(t.value==='barras'||t.value==='nenhum')?t.value:'qr';eq7.qr=(eq7.codTipo!=='nenhum');gravarCfg();render()}
  else if(t.dataset.etqs==='isoTipo'){
   var eq5=etqCfg();eq5.isoTipo=(t.value==='hachurado'?'hachurado':'solido');gravarCfg();
   var prv3=document.getElementById('etq-prev');if(prv3)prv3.innerHTML='<div class="etq-prev-card"><strong>Distribuição na folha</strong>'+etqFolhaSvg(eq5)+'</div><div class="etq-prev-card"><strong>Prévia de 1 etiqueta ('+etqFmt(eq5.larg)+' × '+etqFmt(eq5.alt)+' mm)</strong><div class="etq-amostra-wrap">'+etqAmostraHtml(eq5)+'</div></div>';
  }
  else if(t.dataset.etqp){
   var pr=ETQ_PRESETS.filter(function(p){return p.id===t.value})[0];
-  if(pr){var curE=etqCfg();cfg.etq=etqNorm(Object.assign({},pr,{isoTipo:curE.isoTipo,isoLw:curE.isoLw,qr:curE.qr,qrMm:curE.qrMm}));gravarCfg();render()}
+  if(pr){var curE=etqCfg();cfg.etq=etqNorm(Object.assign({},pr,{isoTipo:curE.isoTipo,isoLw:curE.isoLw,qr:curE.qr,qrMm:curE.qrMm,codTipo:curE.codTipo}));gravarCfg();render()}
   else if(t.value==='custom'){etqCfg().preset='custom';gravarCfg()}
  }
  else if(t.dataset.etqf){
@@ -7391,13 +7401,14 @@ function etqAmostraHtml(e){
  var mini='<svg viewBox="0 0 300 180"><rect x="0" y="0" width="300" height="180" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/><rect x="10" y="10" width="170" height="62" fill="#000" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/><rect x="184" y="10" width="106" height="62" fill="#ddd" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke"/></svg>';
  var hPat='<defs><pattern id="etqPrevH" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-width="1.5"/></pattern></defs>';
  var isoS='<svg viewBox="0 0 120 70">'+(hac?hPat:'')+'<polygon points="10,25 75,10 110,25 45,40" fill="'+(hac?'url(#etqPrevH)':'#000')+'" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polygon points="10,25 45,40 45,52 10,37" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polygon points="45,40 110,25 110,37 45,52" fill="#fff" stroke="#000" stroke-width="'+ilw+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
- var inner='<div class="e-box"><div class="e-esq"><div class="e-txt">'
+ var cod=etqCodAmostra(e),dtP='<div class="e-t e-dt">'+new Date().toLocaleDateString('pt-BR')+'</div>';
+ var inner='<div class="e-box'+(cod?(e.codTipo==='barras'?' tem-bar':' tem-qr'):'')+'"><div class="e-esq"><div class="e-txt">'
   +'<div class="e-n">Nº 1</div>'
   +'<div class="e-d">Tampo da cozinha</div>'
   +'<div class="e-m">1800 × 600 '+UN().nome+'</div>'
-  +'<div class="e-t"><b>Cliente Exemplo</b><br>1. Reta · Granito Preto<br>Chapa 1</div></div>'
-  +(function(){try{return etqQrDe('Orç #012 · Cliente Exemplo\nProjeto exemplo\nPeça 1 · Tampo da cozinha\n1800 x 600 '+UN().nome+'\nGranito Preto 20'+UN().nome+'\nID:0123456789/1',e)}catch(x){return''}})()
-  +'</div><div class="e-dir"><div class="e-mini">'+mini+'</div><div class="e-iso">'+isoS+'</div><div class="e-t e-dt">'+new Date().toLocaleDateString('pt-BR')+'</div></div></div>';
+  +'<div class="e-t"><b>Cliente Exemplo</b><br>1. Reta · Granito Preto<br>Chapa 1</div></div></div>'
+  +'<div class="e-dir"><div class="e-mini">'+mini+'</div><div class="e-iso">'+isoS+'</div>'+(cod?'':dtP)+'</div>'
+  +(cod?'<div class="e-rod">'+cod+dtP+'</div>':'')+'</div>';
  return '<div class="pc-etq'+sz+bd+'" style="display:block;width:'+e.larg+'mm;height:'+e.alt+'mm">'+inner+'</div>';
 }
 function etqImprimirTeste(){
@@ -7712,7 +7723,79 @@ var QR=(function(){
   if(c2.length>=3){var t2=triples(c2);for(i=0;i<t2.length;i++){var r2=tryTriple(b2,w,h,t2[i]);if(r2!=null)return r2}}
   return null;
  }
- return{encode:encode,svg:svg,decode:decode,decodeMatrix:decodeMatrix};
+ return{encode:encode,svg:svg,decode:decode,decodeMatrix:decodeMatrix,binarize:binarize};
+})();
+
+/* ---------- Código de barras Code 128: gerador e leitor (sem biblioteca) ---------- */
+var BC=(function(){
+ var P=['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+ function runsDe(text){
+  var vals=[104],sum=104,i;
+  for(i=0;i<text.length;i++){var c=text.charCodeAt(i);if(c<32||c>126)c=63;var v=c-32;vals.push(v);sum+=v*(i+1)}
+  vals.push(sum%103);vals.push(106);
+  var runs=[];vals.forEach(function(v){P[v].split('').forEach(function(d){runs.push(+d)})});
+  return runs;
+ }
+ /* SVG: altura 1, largura em módulos (zona de silêncio de 10 módulos); estica na horizontal com preserveAspectRatio="none" */
+ function svg(text,attr){
+  var runs=runsDe(text),qz=10,x=qz,d='',i,tot=0;
+  for(i=0;i<runs.length;i++){if(i%2===0)d+='M'+x+' 0h'+runs[i]+'v1h-'+runs[i]+'z';x+=runs[i];tot+=runs[i]}
+  var W=tot+2*qz;
+  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 1" preserveAspectRatio="none" shape-rendering="crispEdges"'+(attr||'')+'><rect width="'+W+'" height="1" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+ }
+ function match(runs,i,n,tot){
+  var T=0,k,v,best=-1,be=1e9;for(k=0;k<n;k++)T+=runs[i+k];
+  var lim=n===7?106:106;
+  for(v=(n===7?106:0);v<=(n===7?106:105);v++){var pt=P[v],e=0;for(k=0;k<n;k++){var d=runs[i+k]*tot/T-(+pt[k]);e+=d*d}if(e<be){be=e;best=v}}
+  return be<0.8?{v:best,e:be,T:T}:null;
+ }
+ function texto(vals){
+  var set=104,out='',i;
+  if(vals[0]===103)set=103;else if(vals[0]===105)set=105;else set=104;
+  for(i=1;i<vals.length;i++){
+   var v=vals[i];
+   if(v===99){set=105;continue}if(v===100){set=104;continue}if(v===101){set=103;continue}
+   if(v>=103)return null;
+   if(set===105)out+=(v<10?'0':'')+v;
+   else if(set===104)out+=String.fromCharCode(v+32);
+   else out+=v<64?String.fromCharCode(v+32):String.fromCharCode(v-64);
+  }
+  return out;
+ }
+ function tryRuns(runs,c0){
+  var n=runs.length,i;
+  for(i=0;i+6+7<=n;i++){
+   if((c0===1)!==(i%2===0))continue;
+   var s=match(runs,i,6,11);if(!s||s.v<103||s.v>105)continue;
+   var mod=s.T/11,vals=[s.v],j=i+6,ok=false;
+   while(j+6<=n){
+    if(j+7<=n){var st=match(runs,j,7,13);if(st&&Math.abs(st.T/13-mod)<mod*.4){ok=true;break}}
+    var m=match(runs,j,6,11);if(!m||Math.abs(m.T/11-mod)>mod*.4)break;
+    vals.push(m.v);j+=6;
+   }
+   if(!ok||vals.length<3)continue;
+   var chk=vals[vals.length-1],sum=vals[0],k;
+   for(k=1;k<vals.length-1;k++)sum+=vals[k]*k;
+   if(sum%103!==chk)continue;
+   var t=texto(vals.slice(0,vals.length-1));if(t)return t;
+  }
+  return null;
+ }
+ function linha(get,len){
+  var runs=[],c0=get(0),cur=c0,l=0,i;
+  for(i=0;i<len;i++){var b=get(i);if(b===cur)l++;else{runs.push(l);cur=b;l=1}}
+  runs.push(l);
+  var r=tryRuns(runs,c0);if(r)return r;
+  var rv=runs.slice().reverse(),cl=(runs.length%2===1)?c0:1-c0;
+  return tryRuns(rv,cl);
+ }
+ function decode(bin,w,h){
+  var y,x,r,stepY=Math.max(1,Math.round(h/90)),stepX=Math.max(1,Math.round(w/90));
+  for(y=0;y<h;y+=stepY){r=linha(function(i){return bin[y*w+i]},w);if(r)return r}
+  for(x=0;x<w;x+=stepX){r=linha(function(i){return bin[i*w+x]},h);if(r)return r}
+  return null;
+ }
+ return{svg:svg,runs:runsDe,decode:decode,P:P};
 })();
 
 /* ---------- Scanner de QR code (câmera ou foto) ---------- */
@@ -7723,15 +7806,17 @@ function scanResHtml(){
  if(scanSt.msg)h+='<p class="nota">'+esc(scanSt.msg)+'</p>';
  if(!t)return h;
  var m=/ID:([0-9a-zA-Z.\-]+)(?:\/(\d+))?/.exec(t),o=null;
+ if(!m){var m2=/^([0-9a-zA-Z.]{6,})\/(\d+)$/.exec(String(t).trim());if(m2)m=m2}
+ var soBar=!!m&&t.indexOf('\n')<0&&t.indexOf('ID:')<0;
  if(m){var cod=m[1].replace(/-/g,'');o=lista.filter(function(x){return String(x.id).replace(/-/g,'').indexOf(cod)===0})[0]||null}
- h+='<section class="dash-card scan-res"><h2>QR lido</h2><pre>'+esc(t.replace(/\n?ID:[^\n]*$/,''))+'</pre>';
+ h+='<section class="dash-card scan-res"><h2>Código lido</h2><pre>'+esc(soBar?('Peça '+m[2]+' · código de barras'):t.replace(/\n?ID:[^\n]*$/,''))+'</pre>';
  if(o){
   var st=stDe(o),stn=(STATUS.filter(function(x){return x[0]===st})[0]||[0,st])[1];
   h+='<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><strong>No sistema</strong><br>'
    +(numTxt(o)?esc(numTxt(o))+' · ':'')+'<b>'+esc(o.cliente||'')+'</b>'+(o.projeto?'<br>'+esc(o.projeto):'')+'<br>Situação: <b>'+esc(stn)+'</b></div>'
    +'<div class="opcoes" style="margin-top:10px"><button type="button" class="primario" data-a="scan_orc" data-id="'+esc(o.id)+'">🧾 Abrir orçamento</button>'
    +((st==='producao'||st==='aprovado')?'<button type="button" class="sec" data-a="scan_prod" data-id="'+esc(o.id)+'">🏭 Abrir produção</button>':'')+'</div>';
- }else if(m){h+='<p class="nota" style="margin-top:8px">Este orçamento não foi encontrado neste aparelho. As informações acima vieram do próprio QR code.</p>'}
+ }else if(m){h+='<p class="nota" style="margin-top:8px">Este orçamento não foi encontrado neste aparelho. '+(soBar?'':'As informações acima vieram do próprio QR code.')+'</p>'}
  return h+'</section>';
 }
 function scanAtualiza(){
@@ -7750,9 +7835,10 @@ function scanDecodeCanvas(cv){
  var w=cv.width,h=cv.height,im=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,g=new Uint8Array(w*h),i,j;
  for(i=0,j=0;i<g.length;i++,j+=4)g[i]=(im[j]*77+im[j+1]*150+im[j+2]*29)>>8;
  var txt=null;try{txt=QR.decode(g,w,h)}catch(e){txt=null}
+ if(!txt){try{txt=BC.decode(QR.binarize(g,w,h),w,h)}catch(e2){txt=null}}
  if(txt)return Promise.resolve(txt);
  if(window.BarcodeDetector){
-  try{if(!scanSt.det)scanSt.det=new BarcodeDetector({formats:['qr_code']});
+  try{if(!scanSt.det)scanSt.det=new BarcodeDetector({formats:['qr_code','code_128']});
    return scanSt.det.detect(cv).then(function(r){return(r&&r[0])?r[0].rawValue:null}).catch(function(){return null})}catch(e){}
  }
  return Promise.resolve(null);
@@ -7829,7 +7915,7 @@ function scanClick(a,b){
 function scanDepois(){if(scanSt.on&&scanSt.stream){var v=scanVideo();if(v){v.srcObject=scanSt.stream;if(v.play)v.play().catch(function(){})}}}
 function vScanner(){
  return'<button class="link" data-a="inicio">Início</button><h1>Scanner</h1>'
-  +'<p class="nota">Aponte a câmera para o QR code da etiqueta de uma peça para ver as informações do projeto. Se a câmera ao vivo não abrir, use "Tirar foto do QR" ou escolha uma imagem da galeria.</p>'
+  +'<p class="nota">Aponte a câmera para o QR code ou código de barras da etiqueta de uma peça para ver as informações do projeto. Se a câmera ao vivo não abrir, use "Tirar foto do QR" ou escolha uma imagem da galeria.</p>'
   +'<div id="scan-box" class="scan-box'+(scanSt.on?' on':'')+'"><video id="scan-v" playsinline muted></video><div class="scan-mira"></div></div>'
   +'<div class="opcoes"><button type="button" class="primario" id="scan-bt" data-a="'+(scanSt.on?'scan_stop':'scan_cam')+'">'+(scanSt.on?'⏹ Parar câmera':'📷 Abrir câmera')+'</button>'
   +'<button type="button" class="sec" data-a="scan_tirar">📸 Tirar foto do QR</button>'
@@ -7854,7 +7940,7 @@ function etqQrTxt(r){
  return l.join('\n');
 }
 function etqQrDe(txt,e){
- if(!e||e.qr===false)return'';
+ if(!e||e.codTipo==='nenhum'||e.codTipo==='barras')return'';
  var q=QR.encode(txt,'M');if(q&&q.v>6){var q2=QR.encode(txt,'L');if(q2)q=q2}
  if(!q)return'';
  var mm=e.qrMm>0?e.qrMm:(e.alt>=48?15:(e.alt>=30?12:10));
@@ -7862,12 +7948,21 @@ function etqQrDe(txt,e){
  return'<div class="e-qr" style="width:'+mm+'mm;height:'+mm+'mm">'+QR.svg(q,1,' role="img" aria-label="QR code da peça"')+'</div>';
 }
 function etqQrHtml(r){try{return etqQrDe(etqQrTxt(r),etqCfg())}catch(x){return''}}
+function etqBarTxt(r){var o=pcOrc(pcId);return(o?String(o.id).replace(/-/g,'').slice(0,8):'00000000')+'/'+r.q.p.num}
+function etqBarDe(txt,e){
+ if(!e||e.codTipo!=='barras')return'';
+ var mm=e.qrMm>0?e.qrMm:(e.alt>=48?7:(e.alt>=30?6:5));
+ mm=Math.max(3,Math.min(mm,Math.round(e.alt*0.4)));
+ return'<div class="e-bar" style="height:'+mm+'mm">'+BC.svg(txt,' role="img" aria-label="Código de barras da peça"')+'</div>';
+}
+function etqCodHtml(r){try{var e=etqCfg();if(e.codTipo==='nenhum')return'';return e.codTipo==='barras'?etqBarDe(etqBarTxt(r),e):etqQrDe(etqQrTxt(r),e)}catch(x){return''}}
+function etqCodAmostra(e){try{if(e.codTipo==='nenhum')return'';return e.codTipo==='barras'?etqBarDe('3f2b6c1e/1',e):etqQrDe('Orç #012 · Cliente Exemplo\nProjeto exemplo\nPeça 1 · Tampo da cozinha\n1800 x 600 '+UN().nome+'\nGranito Preto 20'+UN().nome+'\nID:0123456789/1',e)}catch(x){return''}}
 function pcEtqHtml(r){
  var p=r.q.p,s=r.s,g=r.g,o=pcOrc(pcId),u=UN().nome,pp=pcPeca(p.pid),tags=(pp&&typeof pcTags==='function')?pcTags(pp):'';
  var sw=Math.max(s.W,s.H)/120,isoE=pcIsoEtq(r),ilw=Math.max(.1,Number(etqCfg().isoLw)||.25),ilw1=ilw.toFixed(2),ilw2=Math.max(.1,ilw*.85).toFixed(2);
  var mini='<svg viewBox="'+(-sw)+' '+(-sw)+' '+(s.W+2*sw)+' '+(s.H+2*sw)+'"><rect x="0" y="0" width="'+s.W+'" height="'+s.H+'" fill="#fff" stroke="#000" stroke-width="'+ilw1+'" vector-effect="non-scaling-stroke"/>'
   +s.pcs.map(function(q){return'<rect x="'+(s.ap+q.x)+'" y="'+(s.ap+q.y)+'" width="'+q.w+'" height="'+q.h+'" fill="'+(q===r.q?'#000':'#ddd')+'" stroke="#000" stroke-width="'+ilw2+'" vector-effect="non-scaling-stroke"/>'}).join('')+'</svg>';
- var e=etqCfg(),sz=etqSzClass(e),peq=(sz===' sz-p'),curta=(sz!==''),qr=etqQrHtml(r);
+ var e=etqCfg(),sz=etqSzClass(e),peq=(sz===' sz-p'),curta=(sz!==''),qr=etqCodHtml(r);
  var dt=new Date().toLocaleDateString('pt-BR',curta?{day:'2-digit',month:'2-digit',year:'2-digit'}:undefined);
  var cli=(o&&o.cliente)?'<b>'+esc(o.cliente)+'</b>':'',prj=(o&&o.projeto)?esc(o.projeto):'';
  var matx=esc((g.mat||'Sem material')+' · esp. '+fmtU(g.esp)+' '+u);
@@ -7875,7 +7970,7 @@ function pcEtqHtml(r){
   ?((cli||prj)?cli+(cli&&prj?' · ':'')+prj+'<br>':'')+esc(pcModNome(p))+' · '+esc(s.titulo)+'<br>'+matx+(tags?'<br>'+esc(tags):'')
   :(cli?cli+'<br>':'')+(prj?prj+'<br>':'')+esc(pcModNome(p))+'<br>'+matx+'<br>'+esc(s.titulo)+(tags?'<br>'+esc(tags):'');
  var dtH='<div class="e-t e-dt">'+dt+'</div>';
- return'<div class="e-box'+(qr?' tem-qr':'')+'"><div class="e-esq"><div class="e-txt">'
+ return'<div class="e-box'+(qr?(e.codTipo==='barras'?' tem-bar':' tem-qr'):'')+'"><div class="e-esq"><div class="e-txt">'
   +'<div class="e-n">Nº '+p.num+'</div>'
   +'<div class="e-d">'+esc(p.desc||'')+'</div>'
   +'<div class="e-m">'+pcFmtMM(r.q.w)+' × '+pcFmtMM(r.q.h)+' '+u+(r.q.rot?' ↻':'')+'</div>'
