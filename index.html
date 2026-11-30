@@ -5090,7 +5090,7 @@ function vResumo(){
 function vNovo(){
  var tit=editandoOrcId?'Editar orçamento':'Novo orçamento';
  var h='<div class="topo-ed"><button class="link" data-a="inicio">Início</button>'+(editandoOrcId?'<button class="link" data-a="ocancel">Voltar à lista</button>':'')+'<h1>'+tit+'</h1></div><div class="grade">'
-  +(clientes.length?'<label>Cliente cadastrado<select data-g="cliid"><option value="">Digitar manualmente</option>'+clientes.map(function(c){return '<option value="'+esc(c.id)+'"'+(rasc.clienteId===c.id?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('')+'</select></label>':'')
+  +(clientes.length?'<label>Cliente cadastrado<select data-g="cliid"><option value="">Digitar manualmente</option>'+clientes.map(function(c){return '<option value="'+esc(c.id)+'"'+(rasc.clienteId===c.id?' selected':'')+'>'+esc(c.nome)+(c.avulso?' (avulso)':'')+'</option>'}).join('')+'</select></label>':'')
   +'<label>Cliente<input data-q="cliente" value="'+esc(rasc.cliente)+'"></label>'
   +'<label>Projeto<input data-pj="1" value="'+esc(rasc.projeto)+'" placeholder="Ex.: Cozinha, Balcão L"></label>'
   +'<label class="cheio">Informações gerais (aparecem na proposta)<textarea data-det="1" rows="3" placeholder="Ex.: instalação inclusa, prazo de entrega, observações...">'+esc(rasc.detalhes)+'</textarea></label></div>'+(rasc.visId?vNovoVisitaBox():'')+(rasc.itens.length?'<h2>Bancadas do orçamento</h2>':'');
@@ -5429,29 +5429,56 @@ function cliHist(c,R){
  R.con.forEach(function(x){h+=lin(esc(conNumTxt(x))+' · '+esc(x.projeto||'')+' · '+esc(conStObj(x.status)[1]),bt('cli_con',x.id,'Abrir'))});
  return h+'</div>';
 }
+function garantirClienteAvulso(nome){
+ nome=String(nome||'').trim();
+ if(!nome)return '';
+ var nn=norm(nome),ach=clientes.filter(function(c){return norm(c.nome)===nn})[0];
+ if(ach)return ach.id;
+ var nc={id:newId(),nome:nome,tel:'',email:'',doc:'',end:'',obs:'',avulso:true};
+ clientes.push(nc);
+ clientes.sort(function(x,y){return x.nome.localeCompare(y.nome,'pt-BR')});
+ gravarCli();
+ return nc.id;
+}
+function syncClientesAvulsos(){
+ var mudO=false,mudC=false;
+ lista.forEach(function(o){
+  if(o.semAvulso||o.clienteId||!String(o.cliente||'').trim())return;
+  var nome=String(o.cliente).trim(),nn=norm(nome),ach=clientes.filter(function(c){return norm(c.nome)===nn})[0];
+  if(!ach){ach={id:newId(),nome:nome,tel:'',email:'',doc:'',end:'',obs:'',avulso:true};clientes.push(ach);mudC=true}
+  o.clienteId=ach.id;mudO=true;
+ });
+ if(mudC){clientes.sort(function(x,y){return x.nome.localeCompare(y.nome,'pt-BR')});gravarCli()}
+ if(mudO)gravar();
+}
+function renderCliCard(c){
+ var R=cliRel(c),t=0;R.os.forEach(function(o){t+=resumoOrc(o).total});
+ var wa=cliWa(c.tel),aberto=(cexp===c.id);
+ var contato=[c.tel?'<a href="tel:'+esc(String(c.tel).replace(/[^\d+]/g,''))+'">'+esc(c.tel)+'</a>':'',c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'',c.doc?esc(c.doc):''].filter(Boolean).join(' · ');
+ var resumo=R.os.length+' orçamento(s)'+(R.os.length?' · '+brl(t):'')+(R.ops.length?' · '+R.ops.length+' oportunidade(s)':'')+(R.vis.length?' · '+R.vis.length+' visita(s)':'')+(R.con.length?' · '+R.con.length+' contrato(s)':'');
+ return '<article class="item" style="flex-wrap:wrap"><div style="min-width:0;flex:1 1 220px"><strong>'+esc(c.nome)+'</strong>'+(c.avulso?' <span class="usr-chip off">Avulso</span>':'')+(contato?'<br><small>'+contato+'</small>':'')
+  +(c.end?'<br><small class="nota">'+esc(c.end)+'</small>':'')+(c.obs?'<br><small class="nota">'+esc(c.obs)+'</small>':'')
+  +'<br><small class="nota">'+resumo+'</small>'
+  +'<br><button type="button" class="link" data-a="cexp" data-id="'+esc(c.id)+'">'+(aberto?'▲ Ocultar histórico':'▼ Ver histórico')+'</button>'
+  +(wa?' · <a href="'+wa+'" target="_blank" rel="noopener" class="link">WhatsApp</a>':'')+'</div>'
+  +'<div class="dir">'+(c.avulso?'<button class="link" data-a="cpromover" data-id="'+esc(c.id)+'">✓ Cadastrar</button><br>':'')+'<button class="link" data-a="com_decli" data-id="'+esc(c.id)+'">+ Oportunidade</button><br><button class="link" data-a="vis_decli" data-id="'+esc(c.id)+'">+ Visita</button><br><button class="link" data-a="orcpara" data-id="'+esc(c.id)+'">Novo orçamento</button><br><button class="link" data-a="cedit" data-id="'+esc(c.id)+'">Editar</button><br>'
+  +'<button class="link'+(cconf===c.id?' confirma':'')+'" data-a="cdel" data-id="'+esc(c.id)+'">'+(cconf===c.id?'Confirmar exclusão':'Apagar')+'</button></div>'
+  +(aberto?'<div style="flex:1 1 100%">'+cliHist(c,R)+'</div>':'')+'</article>';
+}
 function listaClientes(){
  var b=norm(cbusca.trim()),L=clientes.filter(function(c){return !b||norm(c.nome+' '+(c.tel||'')+' '+(c.email||'')+' '+(c.doc||'')).indexOf(b)>-1});
- if(!L.length)return '<p class="vazio">'+(clientes.length?'Nenhum cliente encontrado.':'Nenhum cliente cadastrado ainda.')+'</p>';
- return L.map(function(c){
-  var R=cliRel(c),t=0;R.os.forEach(function(o){t+=resumoOrc(o).total});
-  var wa=cliWa(c.tel),aberto=(cexp===c.id);
-  var contato=[c.tel?'<a href="tel:'+esc(String(c.tel).replace(/[^\d+]/g,''))+'">'+esc(c.tel)+'</a>':'',c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'',c.doc?esc(c.doc):''].filter(Boolean).join(' · ');
-  var resumo=R.os.length+' orçamento(s)'+(R.os.length?' · '+brl(t):'')+(R.ops.length?' · '+R.ops.length+' oportunidade(s)':'')+(R.vis.length?' · '+R.vis.length+' visita(s)':'')+(R.con.length?' · '+R.con.length+' contrato(s)':'');
-  return '<article class="item" style="flex-wrap:wrap"><div style="min-width:0;flex:1 1 220px"><strong>'+esc(c.nome)+'</strong>'+(contato?'<br><small>'+contato+'</small>':'')
-   +(c.end?'<br><small class="nota">'+esc(c.end)+'</small>':'')+(c.obs?'<br><small class="nota">'+esc(c.obs)+'</small>':'')
-   +'<br><small class="nota">'+resumo+'</small>'
-   +'<br><button type="button" class="link" data-a="cexp" data-id="'+esc(c.id)+'">'+(aberto?'▲ Ocultar histórico':'▼ Ver histórico')+'</button>'
-   +(wa?' · <a href="'+wa+'" target="_blank" rel="noopener" class="link">WhatsApp</a>':'')+'</div>'
-   +'<div class="dir"><button class="link" data-a="com_decli" data-id="'+esc(c.id)+'">+ Oportunidade</button><br><button class="link" data-a="vis_decli" data-id="'+esc(c.id)+'">+ Visita</button><br><button class="link" data-a="orcpara" data-id="'+esc(c.id)+'">Novo orçamento</button><br><button class="link" data-a="cedit" data-id="'+esc(c.id)+'">Editar</button><br>'
-   +'<button class="link'+(cconf===c.id?' confirma':'')+'" data-a="cdel" data-id="'+esc(c.id)+'">'+(cconf===c.id?'Confirmar exclusão':'Apagar')+'</button></div>'
-   +(aberto?'<div style="flex:1 1 100%">'+cliHist(c,R)+'</div>':'')+'</article>';
- }).join('');
+ var cad=L.filter(function(c){return !c.avulso}),av=L.filter(function(c){return !!c.avulso});
+ var h=(cad.length?cad.map(renderCliCard).join(''):'<p class="vazio">'+(b?'Nenhum cliente cadastrado encontrado.':'Nenhum cliente cadastrado ainda.')+'</p>');
+ h+='<h2>Clientes Avulso ('+av.length+')</h2>';
+ h+=(av.length?av.map(renderCliCard).join(''):'<p class="vazio">'+(b?'Nenhum cliente avulso encontrado.':'Nenhum cliente avulso ainda.')+'</p>');
+ return h;
 }
 function vClientes(){
+ var nCad=clientes.filter(function(c){return !c.avulso}).length;
  var h='<button class="link" data-a="inicio">Início</button><h1>Clientes</h1><h2>'+(cedit?'Editar cliente':'Adicionar cliente')+'</h2><div class="grade">';
  CLI.forEach(function(c){h+='<label'+(c[2]?' class="cheio"':'')+'>'+c[1]+'<input '+(c[3]?'inputmode="'+c[3]+'" ':'')+'data-d="'+c[0]+'" value="'+esc(cform[c[0]])+'"></label>'});
  h+='</div><button class="primario" id="csalvar" data-a="csalvar">'+(cedit?'Salvar alterações':'Adicionar cliente')+'</button>'+(cedit?'<button class="link" data-a="ccancel">Cancelar edição</button>':'');
- h+='<h2>Clientes cadastrados ('+clientes.length+')</h2><input data-b="1" placeholder="Buscar por nome ou telefone" value="'+esc(cbusca)+'" aria-label="Buscar cliente">';
+ h+='<h2>Clientes cadastrados ('+nCad+')</h2><input data-b="1" placeholder="Buscar por nome ou telefone" value="'+esc(cbusca)+'" aria-label="Buscar cliente">';
  if(aviso)h+='<p class="nota confirma">'+esc(aviso)+'</p>';
  return h+'<div id="clist">'+listaClientes()+'</div>';
 }
@@ -6386,8 +6413,9 @@ app.addEventListener('click',function(e){
  }
  else if(a==='cedit'){var cx=clientes.filter(function(x){return x.id===b.dataset.id})[0];if(cx){cform=JSON.parse(JSON.stringify(cx));cedit=cx.id;try{window.scrollTo(0,0)}catch(x){}}}
  else if(a==='cdel'){
-  if(cconf===b.dataset.id){clientes=clientes.filter(function(x){return x.id!==cconf});if(cedit===cconf){cform={};cedit=null}cconf=null;gravarCli()}else cconf=b.dataset.id;
+  if(cconf===b.dataset.id){lista.forEach(function(o){if(o.clienteId===cconf){o.clienteId='';o.semAvulso=true}});gravar();clientes=clientes.filter(function(x){return x.id!==cconf});if(cedit===cconf){cform={};cedit=null}cconf=null;gravarCli()}else cconf=b.dataset.id;
  }
+ else if(a==='cpromover'){var cp0=clientes.filter(function(x){return x.id===b.dataset.id})[0];if(cp0){delete cp0.avulso;gravarCli()}}
  else if(a==='ccancel'){cform={};cedit=null}
  else if(a==='cexp'){cexp=(cexp===b.dataset.id)?null:b.dataset.id}
  else if(a==='cli_orc'){propId=b.dataset.id;aviso='';tela='proposta';try{window.scrollTo(0,0)}catch(x){}}
@@ -6566,6 +6594,7 @@ app.addEventListener('click',function(e){
    }
   }
   if(!rasc.cliente.trim()||!its.length)return;
+  if(!rasc.clienteId)rasc.clienteId=garantirClienteAvulso(rasc.cliente.trim());
   var A=0;its.forEach(function(o){A+=areaQ(o)});
   var RF={montagem:String(rasc.montagem||'').trim(),taxaEntrega:String(rasc.taxaEntrega||'').trim(),desconto:String(rasc.desconto||'').trim(),margem:String(rasc.margem||'').trim(),descTipo:rasc.descTipo==='%'?'%':'R$',pagTipo:rasc.pagTipo||'vista',sinalPct:String(rasc.sinalPct==null?'50':rasc.sinalPct).trim(),restTipo:rasc.restTipo==='parcelas'?'parcelas':'vista',parcelas:String(rasc.parcelas==null?'2':rasc.parcelas).trim(),venc:/^\d{4}-\d{2}-\d{2}$/.test(String(rasc.venc||''))?String(rasc.venc):''};
   var T=resumoOrc({itens:its,montagem:RF.montagem,taxaEntrega:RF.taxaEntrega,desconto:RF.desconto,descTipo:RF.descTipo,margem:RF.margem}).total;
@@ -8878,6 +8907,7 @@ setInterval(function(){if(document.visibilityState==='visible'&&fbSyncAtivo())fb
 if(fbSyncAtivo())setTimeout(function(){fbPull(true,false)},200);
 
 numerarLista();
+syncClientesAvulsos();
 render();
 </script>
 </body>
