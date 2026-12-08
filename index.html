@@ -66,6 +66,7 @@ button{font:inherit;cursor:pointer}
 .iso svg{width:100%;height:auto;max-height:300px;display:block;background:var(--card);border-radius:6px}
 .iso *{vector-effect:non-scaling-stroke}
 .iso .top{fill:var(--card);stroke:var(--ink);stroke-width:calc(1.4 * var(--lw,1))}
+.iso .prat{fill:var(--bg);fill-opacity:.92;stroke:var(--verde);stroke-width:calc(1.2 * var(--lw,1));stroke-dasharray:4 2}
 .iso .fro{fill:var(--verde);fill-opacity:.4;stroke:var(--ink);stroke-width:calc(1 * var(--lw,1))}
 .iso .fro2{fill:var(--verde);fill-opacity:.22;stroke:var(--ink);stroke-width:calc(1 * var(--lw,1))}
 .iso .esp{fill:var(--line);fill-opacity:.45;stroke:var(--mute);stroke-width:calc(1 * var(--lw,1))}
@@ -965,12 +966,23 @@ function etqNorm(o){
  };
 }
 function etqCfg(){if(!cfg.etq||typeof cfg.etq!=='object')cfg.etq=etqNorm(ETQ_DEF);return cfg.etq}
-var cfg={un:'mm',tema:'auto',lw:.6,emp:'',tel:'',val:'15',cond:'',info:'',prazo:'{previsao} se o valor de {valor_pag} for pago em até dois dias a partir da data do orçamento ({data_orc}), contando-se a partir da confirmação {termo_pag}, aprovação final das medidas em obra e liberação das áreas pelo CONTRATANTE.',condpag:'',formas:'',dadospag:'',obs:'',clausulas:'',assin:'',end:'',cnpj:'',email:'',sbUrl:"https://egywzrmljflkbdmkqoih.supabase.co",sbKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVneXd6cm1samZsa2JkbWtxb2loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDYwMTUsImV4cCI6MjExMTQ4MjAxNX0.t_u8AIdW_DhpVc3EnjRONOMdyUoZXBLBpgN2RkuP2Qg",assUrl:"https://ancelmosd.github.io/marmoraria_assinar/assinar.html",logo:'',seq:0,etq:JSON.parse(JSON.stringify(ETQ_DEF))};
+var PRAT_DEF={precoM2:0,precoModo:'proprio',z:.4,mod:{reta:{rf:.05,rl:.02,rt:0},l:{rf:.05,rl:.02,rt:0},u:{rf:.05,rl:.02,rt:0}}};
+function pratNorm(o){
+ o=o&&typeof o==='object'?o:{};
+ var n=function(v,min,max,def){var x=Number(v);return(isFinite(x)&&x>=min&&x<=max)?Math.round(x*10000)/10000:def};
+ var gm=function(k){
+  var src=(o.mod&&o.mod[k]&&typeof o.mod[k]==='object')?o.mod[k]:{},d=PRAT_DEF.mod[k];
+  return{rf:n(src.rf,0,2,d.rf),rl:n(src.rl,0,2,d.rl),rt:n(src.rt,0,2,d.rt)};
+ };
+ return{precoM2:n(o.precoM2,0,1e6,PRAT_DEF.precoM2),precoModo:o.precoModo==='adicional'?'adicional':'proprio',z:n(o.z,.05,2,PRAT_DEF.z),mod:{reta:gm('reta'),l:gm('l'),u:gm('u')}};
+}
+function pratCfg(){if(!cfg.prat||typeof cfg.prat!=='object')cfg.prat=pratNorm(PRAT_DEF);return cfg.prat}
+var cfg={un:'mm',tema:'auto',lw:.6,emp:'',tel:'',val:'15',cond:'',info:'',prazo:'{previsao} se o valor de {valor_pag} for pago em até dois dias a partir da data do orçamento ({data_orc}), contando-se a partir da confirmação {termo_pag}, aprovação final das medidas em obra e liberação das áreas pelo CONTRATANTE.',condpag:'',formas:'',dadospag:'',obs:'',clausulas:'',assin:'',end:'',cnpj:'',email:'',sbUrl:"https://egywzrmljflkbdmkqoih.supabase.co",sbKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVneXd6cm1samZsa2JkbWtxb2loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDYwMTUsImV4cCI6MjExMTQ4MjAxNX0.t_u8AIdW_DhpVc3EnjRONOMdyUoZXBLBpgN2RkuP2Qg",assUrl:"https://ancelmosd.github.io/marmoraria_assinar/assinar.html",logo:'',seq:0,etq:JSON.parse(JSON.stringify(ETQ_DEF)),prat:JSON.parse(JSON.stringify(PRAT_DEF))};
 var CFG_DEF=JSON.parse(JSON.stringify(cfg)),CFG_STR=['emp','tel','val','cond','info','prazo','condpag','formas','dadospag','obs','clausulas','end','cnpj','email','sbUrl','sbKey','assUrl'];
 function logoOk(x){return typeof x==='string'&&x.length<700000&&/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)}
 function assinOk(x){return typeof x==='string'&&x.length<400000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(x)}
 var UNS={mm:{nome:'mm',f:.001},cm:{nome:'cm',f:.01},m:{nome:'m',f:1},pol:{nome:'pol',f:.0254}};
-try{var _c=JSON.parse(localStorage.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq)}catch(e){}
+try{var _c=JSON.parse(localStorage.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq);if(_c.prat&&typeof _c.prat==='object')cfg.prat=pratNorm(_c.prat)}catch(e){}
 function UN(){return UNS[cfg.un]}
 /* Espessura das linhas dos desenhos: multiplica os traços das vistas (topo, 3D e folha de 4 vistas) */
 function ajLinha(svg){
@@ -1125,6 +1137,7 @@ function rtxt(o){
  if(o.precoEspelho>0)p.push('Espelho (+'+brl(o.precoEspelho)+')');
  if(o.precoFrontal>0)p.push('Frontal (+'+brl(o.precoFrontal)+')');
  if(o.molhada)p.push(awTxt(o)+(o.precoGuarnicao>0?' (guarnição +'+brl(o.precoGuarnicao)+')':''));
+ if(o.prat&&o.prat.on&&(o.areaPrat>0||o.prat.area>0))p.push(pratTxt(o,true));
  if(o.areaPiso>0){
   var lp=[];
   var nl={reta:['Esq.','Dir.'],l:['Lado A','Lado B'],u:['Lado A','Lado C'],ilha:['Esq.','Dir.']}[o.tipo]||['Esq.','Dir.'];
@@ -1432,6 +1445,8 @@ function geo(k,m){
  if(T.campos)r.dims=r.dims.filter(function(d){return T.campos.some(function(c){return c[0]===cod[d[0]]})});
  var WM=molhada(k,r,m);
  if(WM){r.wet=WM;WM.dims.forEach(function(d){r.dims.push(d)})}
+ var PR=pratGeo(k,r,m);
+ if(PR){r.prat=PR}
  return r;
 }
 
@@ -1439,6 +1454,7 @@ function calc(){
  initPia();
  var m={};TIPOS[tipo].campos.forEach(function(c){m[c[0]]=Number(f.m[c[0]])||0});
  m.__aw=awMeas(false);
+ m.__prat=pratMeas();
  var g=geo(tipo,m),tp=g.tp,tr=g.tr||0,es=g.esp*(m.e||0);
  var wet=g.wet||null;
  if(wet)tr+=wet.trArea;
@@ -1461,7 +1477,7 @@ function calc(){
  var fbE=(m.fb>0?m.fb:(m.f||0));
  var fr=(tipo==='pia'&&g.piaO)?(g.piaO.froMain*(m.f||0)+g.piaO.froArm*fbE):linFro*(m.f||0);
  if(tipo==='nicho')fr=g.frArea||0;
- var area=tp+tr+es+fr+areaPiso+(wet?wet.guArea:0);
+ var areaBase=tp+tr+es+fr+areaPiso+(wet?wet.guArea:0);
 
  /* Acabamentos inferior, superior e cantos: todos usam a tabela de preço por metro. */
  var padraoBorda=bordas[0]?bordas[0].nome:'Reta';
@@ -1578,11 +1594,28 @@ function calc(){
  var precoCola=0,colaQtd=0,colaEmb=0,colaResumo=[];
  Object.keys(colasPorTipo).forEach(function(k){var z=colasPorTipo[k];z.emb= z.embQtd>0?z.qtd/z.embQtd:0;z.valor=z.emb*z.preco;precoCola+=z.valor;colaQtd+=z.qtd;colaEmb+=z.emb;colaResumo.push(z.nome+': ~'+Math.round(z.qtd)+' '+z.un);});
 
- area+=areaCuba;
- var precoPedra=area*(Number(f.preco)||0);
- var total=precoPedra+precoBorda+precoEspelho+precoFrontal+precoGuarnicao+precoRec+precoCola;
+ areaBase+=areaCuba;
+ var prat=g.prat||null,areaPrat=prat?prat.area:0;
+ var area=areaBase+areaPrat;
+ var precoPedraUnit=Number(f.preco)||0;
+ var precoPedra=areaBase*precoPedraUnit;
+ var precoPrat=0,precoPratUnit=0,pratModo=(m.__prat&&m.__prat.precoModo)||pratCfg().precoModo||'proprio',pratPmCfg=0;
+ if(areaPrat>0&&m.__prat){
+  pratPmCfg=(m.__prat.precoM2!=null)?m.__prat.precoM2:(Number(pratCfg().precoM2)||0);
+  if(pratModo==='adicional'){
+   precoPedra+=areaPrat*precoPedraUnit;
+   precoPratUnit=pratPmCfg;
+   precoPrat=areaPrat*pratPmCfg;
+  }else{
+   precoPratUnit=pratPmCfg>0?pratPmCfg:precoPedraUnit;
+   precoPrat=areaPrat*precoPratUnit;
+   precoPedra+=precoPrat;
+  }
+ }
+ var pratInfo=(prat&&m.__prat)?{on:1,rf:m.__prat.rf,rl:m.__prat.rl,rt:m.__prat.rt,z:m.__prat.z,lados:JSON.parse(JSON.stringify(m.__prat.lados||{})),precoM2:pratPmCfg,precoModo:pratModo,precoUnit:precoPratUnit,preco:precoPrat,area:areaPrat,rects:prat.rects.map(function(rc){return{leg:rc.leg,nome:rc.nome,len:rc.len,dep:rc.dep}})}:null;
+ var total=precoPedra+precoBorda+precoEspelho+precoFrontal+precoGuarnicao+precoRec+precoCola+(pratModo==='adicional'?precoPrat:0);
  return{
-  bordaLados:bLados,ladosFE:g.edges?{fro:g.edges.filter(function(e){return e.papel==='fro'}).map(function(e){return e.nome}),esp:g.edges.filter(function(e){return e.papel==='esp'}).map(function(e){return e.nome})}:null,wetInfo:awInfo(wet,wet?((TIPOS[tipo].campos.filter(function(q){return q[0]===wet.leg.toLowerCase()})[0]||[])[1]||''):''),tp:tp,tr:tr,es:es,fr:fr,areaPiso:areaPiso,areaCuba:areaCuba,precoMeia:precoMeia,precoRecInt:precoRecInt,linMeia:g.linMeia||0,linRecInt:g.linRecInt||0,solDet:solDet,linPiso:linPiso,linPisoCol:linPisoCol,area:area,precoPedra:precoPedra,
+  bordaLados:bLados,ladosFE:g.edges?{fro:g.edges.filter(function(e){return e.papel==='fro'}).map(function(e){return e.nome}),esp:g.edges.filter(function(e){return e.papel==='esp'}).map(function(e){return e.nome})}:null,wetInfo:awInfo(wet,wet?((TIPOS[tipo].campos.filter(function(q){return q[0]===wet.leg.toLowerCase()})[0]||[])[1]||''):''),pratInfo:pratInfo,areaPrat:areaPrat,precoPrat:precoPrat,tp:tp,tr:tr,es:es,fr:fr,areaPiso:areaPiso,areaCuba:areaCuba,precoMeia:precoMeia,precoRecInt:precoRecInt,linMeia:g.linMeia||0,linRecInt:g.linRecInt||0,solDet:solDet,linPiso:linPiso,linPisoCol:linPisoCol,area:area,precoPedra:precoPedra,
   linFro:linFro,linBorda:linBorda,linCantos:linCantos,qtdCantos:qtdCantos,cantosAltura:(m.f||0),bordaNome:bNome,bordaInfNome:bInfNome,bordaSupNome:bSupNome,cantosNome:cantosNome,bordaPrecoUnit:Number(bInfObj.preco)||0,precoBordaInf:precoBordaInf,precoBordaSup:precoBordaSup,precoCantos:precoCantos,precoBorda:precoBorda,
   precoEspelho:precoEspelho,precoFrontal:precoFrontal,precoGuarnicao:precoGuarnicao,linGua:linGua,
   precoRec:precoRec,
@@ -1643,6 +1676,78 @@ function awLadoTxt(i){
  return i.lado==='d'?'na ponta':'no lado do canto';
 }
 function awInfo(W,nomeLeg){return W?{leg:W.leg,legNome:nomeLeg||'',w:W.w,g:W.gu,t:Math.max(W.twS,W.twE),lado:W.lado,axis:W.axis,secS:W.dryLenS,secE:W.dryLenE,trArea:W.trArea,guArea:W.guArea}:null}
+function pratMeas(){
+ var p=f.prat;
+ if(!p||!p.on||['reta','l','u'].indexOf(tipo)<0)return null;
+ var cg=pratCfg(),dm=(cg.mod&&cg.mod[tipo])||PRAT_DEF.mod[tipo];
+ var val=function(raw,def){
+  if(raw===''||raw==null)return def;
+  var x=Number(raw);
+  return(isFinite(x)&&x>=0)?x:def;
+ };
+ var rf=val(p.rf,dm.rf),rl=val(p.rl,dm.rl),rt=val(p.rt,dm.rt),z=Math.max(.05,val(p.z,cg.z));
+ var lados={A:!(p.lados&&p.lados.A===false),B:!(p.lados&&p.lados.B===false),C:!(p.lados&&p.lados.C===false)};
+ var pm=(p.precoM2!==''&&p.precoM2!=null&&isFinite(Number(String(p.precoM2).replace(',','.')))&&Number(String(p.precoM2).replace(',','.'))>=0)?Number(String(p.precoM2).replace(',','.')):null;
+ return{on:1,rf:rf,rl:rl,rt:rt,z:z,lados:lados,precoM2:pm,precoModo:p.precoModo||cg.precoModo||'proprio'};
+}
+function pratGeo(k,g,m){
+ var pr=m.__prat;
+ if(!pr||['reta','l','u'].indexOf(k)<0)return null;
+ var a=m.a||0,b=m.b||0,c=m.c||0,p=m.p||0,pa=m.pa||0,pb=m.pb||0,pc=m.pc||0;
+ var rf=pr.rf||0,rl=pr.rl||0,rt=pr.rt||0,zz=pr.z||.4,ld=pr.lados||{A:true,B:true,C:true};
+ var rects=[],polys=[];
+ var addR=function(leg,nome,x0,y0,x1,y1){
+  if(x1-x0<=1e-6||y1-y0<=1e-6)return;
+  var w=x1-x0,h=y1-y0;
+  rects.push({leg:leg,nome:nome,x0:x0,y0:y0,x1:x1,y1:y1,len:w,dep:h,area:w*h});
+ };
+ if(k==='reta'){
+  addR('A','Prateleira inferior',rl,rt,a-rl,p-rf);
+  if(rects.length){var q=rects[0];polys.push([[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]])}
+ }else if(k==='l'){
+  var hasA=ld.A!==false,hasB=ld.B!==false;
+  if(!hasA&&!hasB)return null;
+  var xMin=rt,yMin=rt,xAmax=a-rl,yBmax=b-rl,yAf=pa-rf,xBf=pb-rf;
+  if(hasA&&hasB){
+   if(topo('l')==='A'){
+    addR('A','Lado A',xMin,yMin,xAmax,yAf);
+    addR('B','Lado B',xMin,yAf,xBf,yBmax);
+   }else{
+    addR('B','Lado B',xMin,yMin,xBf,yBmax);
+    addR('A','Lado A',xBf,yMin,xAmax,yAf);
+   }
+   if(xAmax>xMin&&yAf>yMin&&xBf>xMin&&yBmax>yAf)polys.push([[xMin,yMin],[xAmax,yMin],[xAmax,yAf],[xBf,yAf],[xBf,yBmax],[xMin,yBmax]]);
+   else rects.forEach(function(q){polys.push([[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]])});
+  }else if(hasA){
+   addR('A','Lado A',xMin,yMin,xAmax,yAf);
+   if(rects.length){var qA=rects[0];polys.push([[qA.x0,qA.y0],[qA.x1,qA.y0],[qA.x1,qA.y1],[qA.x0,qA.y1]])}
+  }else{
+   addR('B','Lado B',xMin,yMin,xBf,yBmax);
+   if(rects.length){var qB=rects[0];polys.push([[qB.x0,qB.y0],[qB.x1,qB.y0],[qB.x1,qB.y1],[qB.x0,qB.y1]])}
+  }
+ }else if(k==='u'){
+  var hA=ld.A!==false,hB=ld.B!==false,hC=ld.C!==false;
+  if(!hA&&!hB&&!hC)return null;
+  var x0u=rt,x1u=b-rt,y0u=rt,xAf=pa-rf,yBf=pb-rf,xCf=b-pc+rf,yAm=a-rl,yCm=c-rl;
+  var uo=topoU(),abA=uo.ab==='A',bcB=uo.bc==='B';
+  var xB0=hA?(abA?xAf:x0u):x0u,xB1=hC?(bcB?x1u:xCf):x1u;
+  if(hB)addR('B','Fundo B',xB0,y0u,xB1,yBf);
+  if(hA)addR('A','Lado A',x0u,(hB&&!abA)?yBf:y0u,xAf,yAm);
+  if(hC)addR('C','Lado C',xCf,(hB&&bcB)?yBf:y0u,x1u,yCm);
+  if(hA&&hB&&hC&&xAf>x0u&&x1u>xCf&&yBf>y0u&&yAm>yBf&&yCm>yBf){
+   polys.push([[x0u,y0u],[x1u,y0u],[x1u,yCm],[xCf,yCm],[xCf,yBf],[xAf,yBf],[xAf,yAm],[x0u,yAm]]);
+  }else if(hA&&hB&&!hC&&xAf>x0u&&x1u>xAf&&yBf>y0u&&yAm>yBf){
+   polys.push([[x0u,y0u],[x1u,y0u],[x1u,yBf],[xAf,yBf],[xAf,yAm],[x0u,yAm]]);
+  }else if(!hA&&hB&&hC&&x1u>xCf&&xCf>x0u&&yBf>y0u&&yCm>yBf){
+   polys.push([[x0u,y0u],[x1u,y0u],[x1u,yCm],[xCf,yCm],[xCf,yBf],[x0u,yBf]]);
+  }else{
+   rects.forEach(function(q){polys.push([[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]])});
+  }
+ }
+ if(!rects.length)return null;
+ var area=0;rects.forEach(function(q){area+=q.area});
+ return{rf:rf,rl:rl,rt:rt,z:zz,lados:ld,rects:rects,polys:polys,area:area};
+}
 function vLadosFE(){
  var g=geo(tipo,mdraw(tipo));if(!g.edges)return '';
  var h='<h2>Frontal e espelho por lado</h2><p class="nota">Escolha o que cada lado da bancada leva: frontal (saia), espelho (rodopia) ou nada. As alturas são as das medidas acima.</p><div class="grade">';
@@ -1675,6 +1780,39 @@ function vAreaMolhada(){
 
 function awTxt(o){var i=o&&o.molhada,u=' '+UN().nome;if(!i)return'';
  return 'Área molhada de '+fmtU(i.w)+u+(o.tipo!=='reta'?' no lado '+i.leg:'')+', área seca '+awLadoTxt(i)+(i.t>0?', transpasse de '+fmtU(i.t)+u:'')+(i.g>0?', guarnição de '+fmtU(i.g)+u+' na frontal':'')}
+function pratTxt(o,comPreco){
+ var p=o&&o.prat;if(!p||!p.on)return'';
+ var ar=Number(o.areaPrat||p.area||0);if(!(ar>0))return'';
+ var u=' '+UN().nome,lds='';
+ if(o.tipo==='l'||o.tipo==='u'){
+  var ks=o.tipo==='l'?[['A','Lado A'],['B','Lado B']]:[['A','Lado A'],['B','Fundo B'],['C','Lado C']];
+  var atv=ks.filter(function(x){return !(p.lados&&p.lados[x[0]]===false)});
+  if(atv.length&&atv.length<ks.length)lds=' ('+atv.map(function(x){return x[1]}).join(' + ')+')';
+ }
+ var rec='recuo frente '+fmtU(p.rf||0)+u+', lat. '+fmtU(p.rl||0)+u+(p.rt>0?', fundo '+fmtU(p.rt)+u:'');
+ if(comPreco)return 'Prateleira inferior'+lds+': '+ar.toFixed(2)+' m² ('+rec+')'+(p.preco>0?' · '+(p.precoModo==='adicional'?'adicional +':'')+brl(p.preco):'');
+ return 'Prateleira inferior'+lds+' ('+ar.toFixed(2)+' m² · '+rec+')';
+}
+function vPrateleiraInf(){
+ var p=f.prat||{},on=!!p.on,un=UN().nome,cg=pratCfg(),dm=(cg.mod&&cg.mod[tipo])||PRAT_DEF.mod[tipo];
+ var h='<h2>Prateleira inferior (embaixo do módulo)</h2><div class="opcoes"><label class="chk"><input type="checkbox" data-praton="1"'+(on?' checked':'')+'>Adicionar prateleira embaixo</label></div>';
+ if(!on)return h;
+ if(tipo==='l'||tipo==='u'){
+  var ks=tipo==='l'?[['A','Lado A'],['B','Lado B']]:[['A','Lado A'],['B','Fundo B'],['C','Lado C']];
+  h+='<div class="opcoes">'+ks.map(function(x){return '<label class="chk"><input type="checkbox" data-pratlad="'+x[0]+'"'+(!(p.lados&&p.lados[x[0]]===false)?' checked':'')+'>'+x[1]+'</label>'}).join('')+'</div>';
+ }
+ var valU=function(raw){return(raw!==''&&raw!=null)?fmtU(raw):''};
+ h+='<div class="grade">'
+  +'<label>Recuo frontal ('+un+')<input inputmode="decimal" data-prat="rf" value="'+valU(p.rf)+'" placeholder="'+fmtU(dm.rf)+'"></label>'
+  +'<label>Recuo lateral / pontas ('+un+')<input inputmode="decimal" data-prat="rl" value="'+valU(p.rl)+'" placeholder="'+fmtU(dm.rl)+'"></label>'
+  +'<label>Recuo do fundo ('+un+')<input inputmode="decimal" data-prat="rt" value="'+valU(p.rt)+'" placeholder="'+fmtU(dm.rt)+'"></label>'
+  +'<label>Distância abaixo do tampo ('+un+')<input inputmode="decimal" data-prat="z" value="'+valU(p.z)+'" placeholder="'+fmtU(cg.z)+'"></label>'
+  +'<label class="cheio">Preço por m² da prateleira (R$/m²)<input inputmode="decimal" data-pratp="precoM2" value="'+esc(p.precoM2!=null?String(p.precoM2):'')+'" placeholder="'+(cg.precoM2>0?(cg.precoM2.toFixed(2)+' (padrão de Config.)'):'padrão: mesmo preço/m² da bancada')+'"></label>'
+  +'</div>'
+  +((p.rf!==''&&p.rf!=null)||(p.rl!==''&&p.rl!=null)||(p.rt!==''&&p.rt!=null)||(p.z!==''&&p.z!=null)||(p.precoM2!==''&&p.precoM2!=null)?'<button type="button" class="link" data-a="pratitemreset">↺ Usar recuos e preço padrão de Configurações</button>':'')
+  +'<p class="nota">Os recuos padrão e o preço por m² ficam em Configurações › Prateleira. Deixe os campos em branco para usar o padrão configurado.</p>';
+ return h;
+}
 function mdraw(k){
  var DD={nicho:{a:.4,b:.6,p:.12,w:.04},prateleira:{a:.8,p:.2,f:.02},soleira:{a:.9,p:.15},pia:{a:.8,p:.5,e:.1,f:.06,br:.5,rc:.1,rd:.05,ch:.03}};
  var D=DD[k]||(k==='ilha'?{a:2,b:1,f:.06,h:.9}:{a:3,b:2,c:2,p:.6,pa:.6,pb:.6,pc:.6,t:.1,e:.1,f:.06,h:.9}),m={};
@@ -1685,6 +1823,7 @@ function mdraw(k){
  if(k==='pia'&&!(m.fb>0))m.fb=m.f;
  if(k==='soleira')m.f=.02;
  m.__aw=awMeas(true);
+ m.__prat=pratMeas();
  return m;
 }
 
@@ -1806,6 +1945,9 @@ function etqHl(k,g,m,hks,cs){
    add([[gr[0],gr[1],gt],[gr[2],gr[1],gt],[gr[2],gr[3],gt],[gr[0],gr[3],gt]]);
   }else if(t==='cuba'){
    (cs||[]).forEach(function(c){if(c.k==='cuba')add(c.p.map(function(p){return[p[0],p[1],0]}))});
+  }else if(t==='prat'){
+   var Pr=g.prat,prR=Pr&&Pr.rects&&Pr.rects[hk.i];
+   if(prR){var zp=-(Pr.z||.4);add([[prR.x0,prR.y0,zp],[prR.x1,prR.y0,zp],[prR.x1,prR.y1,zp],[prR.x0,prR.y1,zp]])}
   }
  });
  return out;
@@ -1825,7 +1967,7 @@ function poly(a,c,kk){var qs=a.map(function(p){return pt(p)});if(CL)PFL.push({c:
  if(ETQ){var cn0=String(c).split(' ')[0],pts0=qs.map(function(q){return q[0].toFixed(3)+','+q[1].toFixed(3)}).join(' ');return '<polygon style="'+((cn0==='sem'||cn0==='molh'||cn0==='molh-t')?'display:none':'fill:#fff;stroke:#000;stroke-width:'+_ilwS+';vector-effect:non-scaling-stroke;stroke-linejoin:round')+'" points="'+pts0+'"/>'}
  return '<polygon class="'+c+'"'+(kk?' data-k="'+kk+'"':'')+' points="'+qs.map(function(q){return q[0].toFixed(3)+','+q[1].toFixed(3)}).join(' ')+'"/>'}
 /* contraste automático das cotas (folha/proposta): olha o que há sob o texto (faces coloridas e linhas) e escolhe a cor do texto e do contorno */
-var PAL={top:[255,255,255,1],t:[255,255,255,1],vaso:[255,255,255,1],cut:[241,243,243,1],fro:[31,92,77,.4],fro2:[31,92,77,.22],gua:[31,92,77,.3],esp:[154,165,163,.45],'esc-fundo':[154,165,163,.6],'esc-parede':[75,86,91,.35],molh:[63,143,210,.16],'molh-t':[63,143,210,.34]};
+var PAL={top:[255,255,255,1],prat:[238,243,241,1],t:[255,255,255,1],vaso:[255,255,255,1],cut:[241,243,243,1],fro:[31,92,77,.4],fro2:[31,92,77,.22],gua:[31,92,77,.3],esp:[154,165,163,.45],'esc-fundo':[154,165,163,.6],'esc-parede':[75,86,91,.35],molh:[63,143,210,.16],'molh-t':[63,143,210,.34]};
 function inPoly(x,y,q){var c=false,n=q.length;for(var i=0,j=n-1;i<n;j=i++){if(((q[i][1]>y)!==(q[j][1]>y))&&(x<(q[j][0]-q[i][0])*(y-q[i][1])/(q[j][1]-q[i][1])+q[i][0]))c=!c}return c}
 function dSeg(x,y,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l2)):0,px=a[0]+t*dx-x,py=a[1]+t*dy-y;return Math.sqrt(px*px+py*py)}
 function contraste(cx,cy,angDeg,len,fs){
@@ -1857,6 +1999,15 @@ function estCont(cx,cy,ang,len,fs){var C=contraste(cx,cy,ang,len,fs);return'fill
  var fimOcultos=(k!=='ilha'&&g.ends)?['e','d'].filter(function(q){return P[q]&&g.ends[q].n==='x'&&g.ends[q].inn===1}):[];
  var fimVisiveis=(k!=='ilha'&&g.ends)?['e','d'].filter(function(q){return P[q]&&fimOcultos.indexOf(q)<0}):[];
  fimOcultos.forEach(function(q){s+=painelFim(g.ends[q])});
+ if(g.prat&&g.prat.rects){
+  var zp=-(g.prat.z||.4),tpP=espPedra();
+  var prs=g.prat.rects.slice().sort(function(u,v){return (u.x0+u.y0)-(v.x0+v.y0)});
+  prs.forEach(function(pr){
+   s+=poly([[pr.x0,pr.y1,zp],[pr.x1,pr.y1,zp],[pr.x1,pr.y1,zp-tpP],[pr.x0,pr.y1,zp-tpP]],'fro');
+   s+=poly([[pr.x1,pr.y0,zp],[pr.x1,pr.y1,zp],[pr.x1,pr.y1,zp-tpP],[pr.x1,pr.y0,zp-tpP]],'fro2');
+   s+=poly([[pr.x0,pr.y0,zp],[pr.x1,pr.y0,zp],[pr.x1,pr.y1,zp],[pr.x0,pr.y1,zp]],'prat');
+  });
+ }
   if(g.edges)g.edges.forEach(function(e){
    if(g.piaO||e.papel!=='fro'||!(e.n[0]>0||e.n[1]>0)||(e.end&&P[e.end]))return;
    s+=poly([[e.p1[0],e.p1[1],0],[e.p2[0],e.p2[1],0],[e.p2[0],e.p2[1],-m.f],[e.p1[0],e.p1[1],-m.f]],e.n[1]>0?'fro':'fro2');
@@ -2054,8 +2205,9 @@ function estCont(cx,cy,ang,len,fs){var C=contraste(cx,cy,ang,len,fs);return'fill
 
 /* ---------- Desenho Técnico em Vista de Topo (2D com Cotas) ---------- */
 function topoPads(k,g,raw){
- if(raw&&!TIPOS[k].peq){var w=g.wet;return[72+(w&&w.axis==='y'?42:0),w?96:56]}
- return[TIPOS[k].peq?150:95,(TIPOS[k].peq?95:85)+(g.wet?28:0)];
+ var xp=(g.prat?24:0);
+ if(raw&&!TIPOS[k].peq){var w=g.wet;return[72+(w&&w.axis==='y'?42:0),(w?96:56)+xp]}
+ return[TIPOS[k].peq?150:95,(TIPOS[k].peq?95:85)+(g.wet?28:0)+xp];
 }
 function desenhoTopo0(k,ov){
  var m=mdraw(k), g=geo(k,m), L=lad(), P=piso(), cs=cortes(g);
@@ -2120,12 +2272,22 @@ function desenhoTopo0(k,ov){
   s+='<line x1="'+wx1+'" y1="'+wy1+'" x2="'+wx2+'" y2="'+wy2+'" stroke="#E6E8E8" stroke-width="4" stroke-dasharray="4 4" stroke-linecap="square"/>';
  });
 
- // Caixas (Tampos)
- g.boxes.forEach(function(b, i){
-  var rx=X(b.r[0]), ry=Y(b.r[1]), rw=(b.r[2]-b.r[0])*S, rh=(b.r[3]-b.r[1])*S;
-  s+='<rect x="'+rx+'" y="'+ry+'" width="'+rw+'" height="'+rh+'" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" rx="1"/>';
-  s+='<text x="'+(rx+10)+'" y="'+(ry+20)+'" fill="var(--mute)" font-size="12" font-weight="700">Peça '+(i+1)+'</text>';
- });
+  // Caixas (Tampos)
+  g.boxes.forEach(function(b, i){
+   var rx=X(b.r[0]), ry=Y(b.r[1]), rw=(b.r[2]-b.r[0])*S, rh=(b.r[3]-b.r[1])*S;
+   s+='<rect x="'+rx+'" y="'+ry+'" width="'+rw+'" height="'+rh+'" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" rx="1"/>';
+   s+='<text x="'+(rx+10)+'" y="'+(ry+20)+'" fill="var(--mute)" font-size="12" font-weight="700">Peça '+(i+1)+'</text>';
+  });
+  if(g.prat&&g.prat.polys){
+   g.prat.polys.forEach(function(pl){
+    var pStr=pl.map(function(q){return X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)}).join(' ');
+    s+='<polygon points="'+pStr+'" fill="rgba(31,92,77,0.09)" stroke="var(--verde)" stroke-width="1.8" stroke-dasharray="6 3" stroke-linejoin="round"/>';
+   });
+   g.prat.rects.forEach(function(pr){
+    var cxp=X((pr.x0+pr.x1)/2),cyp=Y((pr.y0+pr.y1)/2);
+    if((pr.x1-pr.x0)*S>70&&(pr.y1-pr.y0)*S>22)s+='<text x="'+cxp.toFixed(1)+'" y="'+(cyp+4).toFixed(1)+'" text-anchor="middle" fill="var(--verde)" font-size="10" font-weight="800">PRATELEIRA INF.</text>';
+   });
+  }
 
  if(k==='pia'){
   var Op=g.piaO,pp=Op.pts.map(function(q){return X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)}).join(' ');
@@ -2299,6 +2461,11 @@ function desenhoTopo0(k,ov){
   if(WT.gua)legW.push('guarnição '+fmtU(WT.gu)+' '+uNome+' na frontal, por cima da área molhada');
   legW.forEach(function(tx,i){s+='<text x="'+X(xMax/2).toFixed(1)+'" y="'+(Y(yMax)+(RM?66:76)+i*15)+'" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">'+tx+'</text>'});
  }
+ if(g.prat){
+  var RMp=!!(ov&&ov.raw),offYp=WT?((RMp?66:76)+(WT.gua?2:1)*15):(RMp?58:66);
+  var legP='Prateleira inferior (tracejado): '+g.prat.area.toFixed(2)+' m² · recuo frente '+fmtU(g.prat.rf)+' '+uNome+', lat. '+fmtU(g.prat.rl)+' '+uNome+(g.prat.rt>0?', fundo '+fmtU(g.prat.rt)+' '+uNome:'')+' · dist. '+fmtU(g.prat.z)+' '+uNome;
+  s+='<text x="'+X(xMax/2).toFixed(1)+'" y="'+(Y(yMax)+offYp)+'" text-anchor="middle" fill="var(--verde)" font-size="11.5" font-weight="700">'+legP+'</text>';
+ }
 
  if(ov&&ov.raw)return{s:s,vW:vW,vH:vH,offX:offX,offY:offY,S:S};
  return '<svg viewBox="0 0 '+vW.toFixed(1)+' '+vH.toFixed(1)+'" style="width:100%;height:auto;max-height:480px;background:var(--card);border-radius:6px" role="img" aria-label="Desenho técnico em vista de topo com cotas">'+s+'</svg>';
@@ -2373,6 +2540,7 @@ function solidos4V(k,m,g){
   });
  }
  if(g.wet&&g.wet.gua){var gq=g.wet.gua;add(gq[0],gq[2],gq[1],gq[3],0,t,'gua')}
+ if(g.prat&&g.prat.rects){var zp4=-(g.prat.z||.4);g.prat.rects.forEach(function(pr){add(pr.x0,pr.x1,pr.y0,pr.y1,zp4-t,zp4,'prat')})}
  return S;
 }
 
@@ -2407,7 +2575,7 @@ function desenho4V0(k){
  function dV(ya,yb,xr,off,txt){var xl=xr+off,sg=off>0?1:-1;return ln(xr+sg*3,ya,xl+sg*5,ya,MUT,.8)+ln(xr+sg*3,yb,xl+sg*5,yb,MUT,.8)+ln(xl,ya,xl,yb,INK,1.2)+tk(xl,ya)+tk(xl,yb)+'<text transform="translate('+(xl-5).toFixed(1)+','+((ya+yb)/2).toFixed(1)+') rotate(-90)" text-anchor="middle" font-size="11" font-weight="700" fill="'+INK+'">'+txt+'</text>'}
  function rc(x0,y0,x1,y1,fill,dash,sw){return '<rect x="'+Math.min(x0,x1).toFixed(1)+'" y="'+Math.min(y0,y1).toFixed(1)+'" width="'+Math.abs(x1-x0).toFixed(1)+'" height="'+Math.abs(y1-y0).toFixed(1)+'" fill="'+fill+'" stroke="'+INK+'" stroke-width="'+(sw||1.3)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'}
  function ttl(x,y,txt){return '<text x="'+x+'" y="'+y+'" font-size="11" font-weight="800" fill="'+MUT+'">'+txt+'</text>'}
- var COR={slab:'#ffffff',fro:'#cfe3de',piso:'#dbe8e4',esp:'#d3d8d7',vaso:'#ffffff',gua:'#9fd0c3'},PRI={fro:0,piso:0,esp:0,slab:1,vaso:2,gua:3};
+ var COR={slab:'#ffffff',prat:'#dce9e5',fro:'#cfe3de',piso:'#dbe8e4',esp:'#d3d8d7',vaso:'#ffffff',gua:'#9fd0c3'},PRI={fro:0,piso:0,esp:0,prat:1,slab:1,vaso:2,gua:3};
  function uniq(a){var o=[];a.sort(function(x,y){return x-y}).forEach(function(v){if(!o.length||v-o[o.length-1]>.0005)o.push(v)});return o}
  function chain(bp,fn,yr,off1,off2,total,pfx){
   var o='';
@@ -2416,7 +2584,7 @@ function desenho4V0(k){
  }
  /* cotas verticais (lado direito): espelho acima do tampo, frontal e lateral até o piso abaixo */
  var dHf=function(a1,b1,yr,o,tx){return dH(px(a1),px(b1),yr,o,tx)},dHs=function(a1,b1,yr,o,tx){return dH(spx(a1),spx(b1),yr,o,tx)};
- function niveis(){var up=0,dn={};sol.forEach(function(q){if(q.c==='esp')up=Math.max(up,q.z1);else if(q.c==='vaso')up=Math.max(up,q.z1);else if(q.c==='fro'||q.c==='piso')dn[(-q.z0).toFixed(4)]=-q.z0});return{up:up,dn:Object.keys(dn).map(function(a){return dn[a]}).sort(function(a,b){return a-b})}}
+ function niveis(){var up=0,dn={};sol.forEach(function(q){if(q.c==='esp')up=Math.max(up,q.z1);else if(q.c==='vaso')up=Math.max(up,q.z1);else if(q.c==='fro'||q.c==='piso')dn[(-q.z0).toFixed(4)]=-q.z0;else if(q.c==='prat')dn[(-q.z1).toFixed(4)]=-q.z1});return{up:up,dn:Object.keys(dn).map(function(a){return dn[a]}).sort(function(a,b){return a-b})}}
  var tAbaixo='';
  if(nich){
   var a=nb.a,b=nb.b,p=nb.p,w=nb.w,vt=nb.vt,tb=nb.tb,fu=nb.fu;
@@ -2496,6 +2664,7 @@ function desenho4V0(k){
  opc.push('Espessura da pedra: '+fmtU(t)+' '+un);
  if(k==='pia'){opc.push('Cuba: '+(({embutir:'de embutir',apoio:'de apoio',esculpida:'esculpida'})[f.cubaTipo]||'sem cuba')+cubaFormaTxt()+' · braço: '+(f.braco?(f.braco==='recuado'?'recuado':'normal'):'sem')+' · cantos: '+(f.cantoTipo==='arred'?'arredondados':(f.cantoTipo==='chanf'?'chanfrados':'retos')))}
  if(k==='nicho')opc.push('Borda: '+(nb.w>0?({topo:'tiras em topo',meia:'meia-esquadria',unica:'peça única'})[nb.tb]:'sem')+' · '+(nb.fu?'com fundo de pedra':'sem fundo'));
+ if(g.prat)opc.push('Prateleira inf.: '+g.prat.area.toFixed(2)+' m² (rec. frente '+fmtU(g.prat.rf)+', lat. '+fmtU(g.prat.rl)+' '+un+')');
  var out='<rect x="0" y="0" width="'+W+'" height="'+HS+'" fill="#ffffff"/>'
   +'<rect x="'+mg+'" y="'+mg+'" width="'+(W-2*mg)+'" height="'+(HS-2*mg)+'" fill="none" stroke="#1E2428" stroke-width="2"/>'
   +ln(qx+qw,qy,qx+qw,ty0-8,'#9AA5A3',1,'6 4')+ln(qx,qy+qh,W-qx,qy+qh,'#9AA5A3',1,'6 4')
@@ -2551,6 +2720,7 @@ function vDesenho(){
    +(f.m.w>0?'<li><strong>Tipo da borda:</strong> '+({topo:'Tiras coladas em topo',meia:'Meia-esquadria',unica:'Peça única com recorte interno'})[f.nichoBorda||'topo']+(r.linMeia>0?' · '+r.linMeia.toFixed(2)+' m de emendas a 45° ('+brl(r.precoMeia)+')':'')+(r.linRecInt>0?' · recorte interno '+r.linRecInt.toFixed(2)+' m ('+brl(r.precoRecInt)+')':'')+'</li>':''):'<li><strong>Frontal (saia):</strong> '+(r.fr>0?r.fr.toFixed(2)+' m² (Altura: '+fmtU(f.m.f||0)+' '+UN().nome+(tipo==='pia'&&f.braco&&f.m.fb>0?' · braço: '+fmtU(f.m.fb)+' '+UN().nome:'')+' · '+r.linFroCol.toFixed(2)+' m'+(r.precoFrontal>0?' · '+brl(r.precoFrontal):'')+')':'Sem frontal')+'</li>')
   +((r.bordaLados&&r.bordaLados.length)?'<li><strong>Borda por lado:</strong> '+r.bordaLados.map(function(d){return esc(String(d.nome).replace(/ \(parede\)/g,''))+': '+esc(d.borda)+' · '+d.len.toFixed(2)+' m'}).join('<br>')+'</li>':'')
   +(r.areaPiso>0?'<li><strong>Lateral até o piso:</strong> '+r.areaPiso.toFixed(2)+' m² (Altura: '+fmtU(f.m.h||0)+' '+UN().nome+' · '+r.linPiso.toFixed(2)+' m)</li>':'')
+  +(r.areaPrat>0?'<li><strong>Prateleira inferior:</strong> '+r.areaPrat.toFixed(2)+' m² (recuo frontal '+fmtU(r.pratInfo.rf)+' '+UN().nome+', lateral '+fmtU(r.pratInfo.rl)+' '+UN().nome+(r.pratInfo.rt>0?', fundo '+fmtU(r.pratInfo.rt)+' '+UN().nome:'')+(r.pratInfo.preco>0?' · '+brl(r.pratInfo.preco):'')+')</li>':'')
   +((tipo==='nicho'||tipo==='soleira')
    ?'<li><strong>Borda de acabamento:</strong> '+(tipo==='soleira'?(r.solDet.length?r.solDet.map(function(d){return esc(d.rot)+': '+esc(d.nome)+' · '+d.len.toFixed(2)+' m ('+brl(d.preco)+')'}).join('<br>'):'Nenhuma'):(r.bordaSupNome?esc(r.bordaSupNome)+' · '+r.linBorda.toFixed(2)+' m ('+brl(r.precoBordaSup)+')':'Nenhuma'))+'</li>'
    :('<li><strong>Borda inferior:</strong> '+esc(r.bordaInfNome)+' · '+r.linFro.toFixed(2)+' m ('+brl(r.precoBordaInf)+')</li>'
@@ -2674,6 +2844,7 @@ function itemAtual(){
   colaPrecoEmb:r.colaPrecoEmb,colasResumo:r.colasResumo,colasDetalhe:r.colasDetalhe,precoCola:r.precoCola,
   matid:f.matid||'',custoM2:(f.custoM2!==''&&f.custoM2!=null)?(Number(String(f.custoM2).replace(',','.'))||0):null,custoPedra:(function(){var cm=(f.custoM2!==''&&f.custoM2!=null)?(Number(String(f.custoM2).replace(',','.'))||0):0;if(!(cm>0)&&f.matid){var mm=(est.materiais||[]).filter(function(x){return x.id===f.matid})[0];if(mm)cm=custoDe(mm)}if(!(cm>0)&&f.material){var mm2=matEstoque(f.material,espPedra());if(mm2)cm=custoDe(mm2)}return r.area*cm})(),precoPedra:r.precoPedra,total:r.total,qtd:qd(f),detalhes:String(f.det||'').trim(),
   aw:(f.aw&&f.aw.on)?JSON.parse(JSON.stringify(f.aw)):null,molhada:r.wetInfo||null,
+  prat:r.pratInfo?JSON.parse(JSON.stringify(r.pratInfo)):null,areaPrat:r.areaPrat||0,precoPrat:r.precoPrat||0,
   ls:(f.ls&&Object.keys(f.ls).length)?JSON.parse(JSON.stringify(f.ls)):null,lb:(f.lb&&Object.keys(f.lb).length)?JSON.parse(JSON.stringify(f.lb)):null,bordaLados:(r.bordaLados&&r.bordaLados.length)?r.bordaLados:null,ladosFE:r.ladosFE||null
  };
 }
@@ -4619,6 +4790,7 @@ function fDeItem(it){
     qtd:it.qtd>1?String(it.qtd):'',
     det:it.detalhes||'',
     aw:it.aw?JSON.parse(JSON.stringify(it.aw)):null,
+    prat:it.prat?JSON.parse(JSON.stringify(it.prat)):null,
     ls:it.ls?JSON.parse(JSON.stringify(it.ls)):null,
     lb:it.lb?JSON.parse(JSON.stringify(it.lb)):null,
     preco:String(it.preco!=null?it.preco:''),
@@ -4693,6 +4865,7 @@ function propDesc(o){
   p.push(o.nichoFundo===false?'Sem fundo de pedra':'Com fundo de pedra');
  }else if(o.fr>0&&m.f>0)p.push('Frontal (saia) de '+fmtU(m.f)+u+' de altura'+ladosTxt(o,'fro'));
  if(o.areaPiso>0)p.push('Lateral até o piso'+(m.h>0?' ('+fmtU(m.h)+u+')':''));
+ if(o.prat&&o.prat.on&&(o.areaPrat>0||o.prat.area>0))p.push(pratTxt(o,false));
  if(o.tipo==='pia'&&o.piaOpc){
   var po=o.piaOpc,cn=({embutir:'Cuba de embutir',apoio:'Cuba de apoio',esculpida:'Cuba esculpida'})[po.cuba];
   if(cn&&po.cuba!=='esculpida'&&po.forma&&CUBA_FORMAS[po.forma]&&po.forma!=='retangular')cn+=' ('+CUBA_FORMAS[po.forma].toLowerCase()+')';
@@ -5376,7 +5549,7 @@ function vNovo(){
   if(tipo==='u'){var u=topoU();h+='<h2>Transpasses das junções</h2><label>Junção A × B<select data-g="uAB"><option value="A"'+(u.ab==='A'?' selected':'')+'>Lado A por cima de B</option><option value="B"'+(u.ab==='B'?' selected':'')+'>Lado B por cima de A</option></select></label><label>Junção B × C<select data-g="uBC"><option value="B"'+(u.bc==='B'?' selected':'')+'>Lado B por cima de C</option><option value="C"'+(u.bc==='C'?' selected':'')+'>Lado C por cima de B</option></select></label><p class="nota">Cada junção pode ter uma orientação independente. O transpasse (T) é aplicado nas duas uniões.</p>'; }
   
   if(tipo==='pia')h+=vLadosFE();
-  else if(['reta','l','u'].indexOf(tipo)>-1){h+=vLadosFE();h+=vAreaMolhada()}
+  else if(['reta','l','u'].indexOf(tipo)>-1){h+=vLadosFE();h+=vAreaMolhada();h+=vPrateleiraInf()}
   /* Acabamento inferior, superior e cantos */
   function selectAcabamento(rotulo,campo,valor){
    return '<label>'+rotulo+'<select data-g="'+campo+'">'+bordas.map(function(b){
@@ -5477,6 +5650,30 @@ function vConfig(){
    +'<label class="cheio">Frontal (saia) — Preço por metro linear (R$/m)<input inputmode="decimal" data-fe="frontal" value="'+esc(frontalEspelhoPrecos.frontal!=null?frontalEspelhoPrecos.frontal:'0')+'" placeholder="Ex: 55.00"></label>'
    +'<label class="cheio">Guarnição — Preço por metro linear (R$/m)<input inputmode="decimal" data-fe="guarnicao" value="'+esc(frontalEspelhoPrecos.guarnicao!=null?frontalEspelhoPrecos.guarnicao:'0')+'" placeholder="Ex: 40.00"></label>'
    +'</div><button class="primario" data-a="salvarfe">Salvar preços de frontal, espelho e guarnição</button>';
+ }
+ else if(abaCfg==='prateleira'){
+  var pcg=pratCfg(),unP=UN().nome;
+  h+='<h2>Prateleira inferior (módulos Reta, L e U)</h2>'
+   +'<p class="nota">Defina o preço por metro quadrado (R$/m²) e os recuos padrão em relação a cada módulo quando adicionar uma prateleira embaixo da bancada.</p>'
+   +'<div class="grade">'
+   +'<label>Preço por m² da prateleira (R$/m²)<input inputmode="decimal" data-pratcfg="precoM2" value="'+esc(pcg.precoM2!=null?String(pcg.precoM2):'0')+'" placeholder="0 = usa o preço da bancada"></label>'
+   +'<label>Modo de cobrança do m²<select data-pratcfg="precoModo">'
+   +'<option value="proprio"'+(pcg.precoModo!=='adicional'?' selected':'')+'>Usar preço acima (se 0, usa o da bancada)</option>'
+   +'<option value="adicional"'+(pcg.precoModo==='adicional'?' selected':'')+'>Somar como adicional ao preço/m² da bancada</option>'
+   +'</select></label>'
+   +'<label class="cheio">Distância padrão abaixo do tampo ('+unP+')<input inputmode="decimal" data-pratcfg="z" value="'+fmtU(pcg.z)+'" placeholder="'+fmtU(PRAT_DEF.z)+'"></label>'
+   +'</div>';
+  [['reta','Módulo Reta'],['l','Módulo em L'],['u','Módulo em U']].forEach(function(md){
+   var mk=pcg.mod[md[0]]||PRAT_DEF.mod[md[0]];
+   h+='<h2>Recuos padrão — '+md[1]+' ('+unP+')</h2><div class="grade">'
+    +'<label>Recuo frontal (da frente p/ dentro)<input inputmode="decimal" data-pratmod="'+md[0]+'.rf" value="'+fmtU(mk.rf)+'"></label>'
+    +'<label>Recuo lateral / das pontas<input inputmode="decimal" data-pratmod="'+md[0]+'.rl" value="'+fmtU(mk.rl)+'"></label>'
+    +'<label>Recuo do fundo (parede)<input inputmode="decimal" data-pratmod="'+md[0]+'.rt" value="'+fmtU(mk.rt)+'"></label>'
+    +'</div>';
+  });
+  h+='<p class="nota">Recuo frontal reduz a profundidade pela frente; recuo lateral reduz as extremidades livres; recuo do fundo afasta a prateleira da parede. Cada bancada também permite ajustar esses valores individualmente.</p>'
+   +'<div class="opcoes" style="margin-top:8px"><button class="primario" data-a="salvarprat">Salvar configurações da prateleira</button>'
+   +'<button type="button" class="sec" data-a="pratreset">↺ Restaurar padrão</button></div>';
  }
  else if(abaCfg==='recortes'){
   h+='<h2>Precificação dos Recortes</h2><p class="nota">Defina o valor cobrado por cada tipo de recorte executado na bancada:</p><div class="grade">'
@@ -6040,8 +6237,10 @@ function atualizar(){
 
  if(t){
   var pedTxt='Tampo '+r.tp.toFixed(2)+' m² · Transpasse '+r.tr.toFixed(2)+' m² · Espelho '+r.es.toFixed(2)+' m² · Frontal '+r.fr.toFixed(2)+' m²'
-   +(r.areaPiso>0?' · Lateral piso '+r.areaPiso.toFixed(2)+' m²':'');
+   +(r.areaPiso>0?' · Lateral piso '+r.areaPiso.toFixed(2)+' m²':'')
+   +(r.areaPrat>0?' · Prateleira '+r.areaPrat.toFixed(2)+' m²':'');
   var valTxt='Pedra: '+brl(r.precoPedra)
+   +(r.areaPrat>0&&r.pratInfo&&r.pratInfo.preco>0?' ('+(r.pratInfo.precoModo==='adicional'?'incl. bancada; Prateleira adic.: ':'Prateleira: ')+brl(r.pratInfo.preco)+')':'')
    +(r.precoBorda>0?' · Borda '+esc(r.bordaNome)+': '+brl(r.precoBorda):'')
    +(r.precoEspelho>0?' · Espelho: '+brl(r.precoEspelho):'')
    +(r.precoFrontal>0?' · Frontal: '+brl(r.precoFrontal):'')
@@ -6147,7 +6346,7 @@ function lerDados(d){
   if(['light','dark','auto'].indexOf(c.tema)>-1)n.tema=c.tema;
   if(UNS[c.un])n.un=c.un;
   if(Number(c.lw)>=.2&&Number(c.lw)<=3)n.lw=Number(c.lw);
-  CFG_STR.forEach(function(k){if(typeof c[k]==='string')n[k]=c[k]});if(assinOk(c.assin))n.assin=c.assin;if(logoOk(c.logo))n.logo=c.logo;if(Number(c.seq)>0)n.seq=Math.floor(Number(c.seq));if(c.obs===undefined&&typeof c.cond==='string'&&c.cond)n.obs=c.cond;if(c.etq&&typeof c.etq==='object')n.etq=etqNorm(c.etq);
+  CFG_STR.forEach(function(k){if(typeof c[k]==='string')n[k]=c[k]});if(assinOk(c.assin))n.assin=c.assin;if(logoOk(c.logo))n.logo=c.logo;if(Number(c.seq)>0)n.seq=Math.floor(Number(c.seq));if(c.obs===undefined&&typeof c.cond==='string'&&c.cond)n.obs=c.cond;if(c.etq&&typeof c.etq==='object')n.etq=etqNorm(c.etq);if(c.prat&&typeof c.prat==='object')n.prat=pratNorm(c.prat);
   r.cfg=n;
  }
  if(d.planoCorte&&typeof d.planoCorte==='object'&&!Array.isArray(d.planoCorte)){
@@ -6388,6 +6587,8 @@ app.addEventListener('input',function(e){
  else if(t.dataset.orcd){var oo1=lista.filter(function(x){return x.id===t.dataset.orcd})[0];if(oo1){oo1.entrega=v;gravar();render()}}
  else if(t.dataset.orcs){var oo2=lista.filter(function(x){return x.id===t.dataset.orcs})[0];if(oo2){oo2.status=v;gravar();render()}}
  else if(t.dataset.aw){f.aw=f.aw||{on:1};f.aw[t.dataset.aw]=toM(v);redraw()}
+ else if(t.dataset.prat){f.prat=f.prat||{on:1};f.prat[t.dataset.prat]=v===''?'':toM(v);redraw()}
+ else if(t.dataset.pratp){f.prat=f.prat||{on:1};f.prat[t.dataset.pratp]=(v===''?'':v.replace(',','.'));atualizar()}
  else if(t.dataset.ls||t.dataset.lb||t.dataset.lfr){
   if(modalDim){var ii=document.getElementById('inp-modal-dim');if(ii)modalDim.pend=ii.value}
   if(t.dataset.ls){f.ls=f.ls||{};f.ls[t.dataset.ls]=v}
@@ -6402,6 +6603,16 @@ app.addEventListener('input',function(e){
  else if(t.dataset.e){eform[t.dataset.e]=t.dataset.u?toM(v):(t.dataset.n?v.replace(',','.'):v);if(t.dataset.e==='matid'){var mq=retMat({matid:v});eform.nome=mq?mq.nome:''}atualizarEst()}
  else if(t.dataset.bd){bform[t.dataset.bd]=(t.dataset.bd==='preco')?v.replace(',','.'):v}
  else if(t.dataset.fe){frontalEspelhoPrecos[t.dataset.fe]=parseFloat(v.replace(',','.'))||0}
+ else if(t.dataset.pratcfg){
+  var pcgI=pratCfg(),pk=t.dataset.pratcfg;
+  if(pk==='precoM2')pcgI.precoM2=Math.max(0,parseFloat(String(v).replace(',','.'))||0);
+  else if(pk==='precoModo')pcgI.precoModo=(v==='adicional'?'adicional':'proprio');
+  else if(pk==='z'){var zv=Number(toM(v));pcgI.z=(isFinite(zv)&&zv>=0)?zv:PRAT_DEF.z}
+ }
+ else if(t.dataset.pratmod){
+  var pmq=t.dataset.pratmod.split('.'),pcgM=pratCfg();
+  if(pcgM.mod[pmq[0]]){var mv=Number(toM(v));pcgM.mod[pmq[0]][pmq[1]]=(isFinite(mv)&&mv>=0)?mv:0}
+ }
  else if(t.dataset.rec){recortesPrecos[t.dataset.rec]=parseFloat(v.replace(',','.'))||0}
  else if(t.dataset.col){colform[t.dataset.col]=(t.dataset.col==='consumo'||t.dataset.col==='embQtd'||t.dataset.col==='preco')?v.replace(',','.'):v}
  else if(t.dataset.g&&t.dataset.g.indexOf('solB.')===0){var curS=solB();curS[t.dataset.g.slice(5)]=v;f.solBordas=curS;render()}
@@ -6454,6 +6665,9 @@ app.addEventListener('change',function(e){
  else if(t.dataset.p){piso()[t.dataset.p]=t.checked?1:0;render()}
  else if(t.dataset.nx){f.nichoFundo=t.checked;render()}
  else if(t.dataset.awon!==undefined){f.aw=f.aw||{};f.aw.on=t.checked?1:0;render()}
+ else if(t.dataset.praton!==undefined){f.prat=f.prat||{};f.prat.on=t.checked?1:0;if(t.checked&&!f.prat.lados)f.prat.lados={A:true,B:true,C:true};render()}
+ else if(t.dataset.pratlad){f.prat=f.prat||{on:1};f.prat.lados=f.prat.lados||{A:true,B:true,C:true};f.prat.lados[t.dataset.pratlad]=t.checked;render()}
+ else if(t.dataset.pratcfg||t.dataset.pratmod){cfg.prat=pratNorm(cfg.prat);gravarCfg()}
  else if(t.dataset.r){
   f.rec=f.rec||{};
   f.rec[t.dataset.r]=t.checked?1:0;
@@ -6575,6 +6789,12 @@ app.addEventListener('click',function(e){
  /* Frontal e Espelho Preços */
  else if(a==='salvarfe'){
   gravarFrontalEspelho();avisoSucesso='Preços de frontal, espelho e guarnição atualizados com sucesso!';
+ }
+ else if(a==='salvarprat'){
+  cfg.prat=pratNorm(cfg.prat);gravarCfg();avisoSucesso='Preços e recuos da prateleira atualizados com sucesso!';
+ }
+ else if(a==='pratreset'){
+  cfg.prat=pratNorm(PRAT_DEF);gravarCfg();avisoSucesso='Configurações da prateleira restauradas para o padrão.';
  }
 
  /* Recortes Preços */
@@ -6745,7 +6965,8 @@ app.addEventListener('click',function(e){
   f=novoF();
   recAberto=null;
  }
- else if(a==='tipo'){if(tipo!==b.dataset.k){f.piso=null;f.aw=null;f.ls=null;f.lb=null}tipo=b.dataset.k;f.cima='';initPia();if(tipo==='u'){f.uAB=f.uAB||'B';f.uBC=f.uBC||'B'}recAberto=null}
+ else if(a==='tipo'){if(tipo!==b.dataset.k){f.piso=null;f.aw=null;f.prat=null;f.ls=null;f.lb=null}tipo=b.dataset.k;f.cima='';initPia();if(tipo==='u'){f.uAB=f.uAB||'B';f.uBC=f.uBC||'B'}recAberto=null}
+ else if(a==='pratitemreset'){if(f.prat){f.prat={on:1,lados:f.prat.lados||{A:true,B:true,C:true}}}}
  else if(a==='rem'){
   rasc.itens.splice(Number(b.dataset.i),1);
   if(editandoItemIndex===Number(b.dataset.i)){editandoItemIndex=null;tipo=null;f=novoF()}
@@ -6955,6 +7176,7 @@ function pcPecasItem(it){
   var rs=calc();areaOrc=Number(rs.area)||0;
   var m={};TIPOS[tipo].campos.forEach(function(c){m[c[0]]=Number(f.m[c[0]])||0});
   m.__aw=awMeas(false);
+  m.__prat=pratMeas();
   var g=geo(tipo,m),E=m.e||0,F=m.f||0,H=m.h||0,P=piso(),q=1;
   var cuts=[];
   try{cuts=cortes(g)||[]}catch(e){cuts=[]}
@@ -7014,6 +7236,11 @@ function pcPecasItem(it){
      if(P['f'+k]&&F>0)add('Frontal da lateral até o piso – '+g.ends[k].nome,H,F,1,true,null,{t:'end',q:k,fr:1});
     }
    });
+   if(g.prat&&g.prat.rects){
+    g.prat.rects.forEach(function(pr,pi){
+     add(g.prat.rects.length>1?('Prateleira inferior – '+pr.nome):'Prateleira inferior',pr.len,pr.dep,1,false,null,{t:'prat',i:pi});
+    });
+   }
   }else if(tipo==='prateleira'){add('Frontal',m.a,F,1,true,null,{t:'il',w:'f'})}
   else if(tipo==='ilha'){
    var L=lad(),nf=(L.f?1:0)+(L.t?1:0);
@@ -8505,7 +8732,7 @@ function can(p){
 /* abas de Configurações que o usuário atual pode abrir */
 function cfgAbas(){
  var a=[];
- if(can('cfg'))[['geral','Geral'],['bordas','Bordas'],['frontalespelho','Frontal e Espelho'],['recortes','Recortes'],['colas','Colas'],['etiquetas','Etiquetas'],['documentos','Documentos']].forEach(function(x){a.push(x)});
+ if(can('cfg'))[['geral','Geral'],['bordas','Bordas'],['frontalespelho','Frontal e Espelho'],['prateleira','Prateleira'],['recortes','Recortes'],['colas','Colas'],['etiquetas','Etiquetas'],['documentos','Documentos']].forEach(function(x){a.push(x)});
  if(can('bkp'))a.push(['backup','Backup']);
  if(!usrControle()||usrAdmin())a.push(['admin','Administrativo']);
  return a;
@@ -8866,7 +9093,7 @@ var FB_SECS={
  'marmoraria:orcamentos:v1':{sec:'orcamentos',get:function(){return lista},set:function(v){if(Array.isArray(v)){lista=v;numerarLista()}}},
  'marmoraria:clientes:v1':{sec:'clientes',get:function(){return clientes},set:function(v){if(Array.isArray(v))clientes=v}},
  'marmoraria:estoque:v1':{sec:'estoque',get:function(){return est},set:function(v){if(v&&typeof v==='object')est=Object.assign({materiais:[],retalhos:[],insumos:[],compl:[]},v)}},
- 'marmoraria:config:v1':{sec:'config',get:function(){return cfg},set:function(v){if(v&&typeof v==='object'){var uS=cfg.sbUrl,uK=cfg.sbKey,uA=cfg.assUrl;cfg=Object.assign({},CFG_DEF,v);if(!cfg.sbUrl&&uS)cfg.sbUrl=uS;if(!cfg.sbKey&&uK)cfg.sbKey=uK;if(!cfg.assUrl&&uA)cfg.assUrl=uA;aplicarTema()}}},
+ 'marmoraria:config:v1':{sec:'config',get:function(){return cfg},set:function(v){if(v&&typeof v==='object'){var uS=cfg.sbUrl,uK=cfg.sbKey,uA=cfg.assUrl;cfg=Object.assign({},CFG_DEF,v);cfg.prat=pratNorm(cfg.prat);if(!cfg.sbUrl&&uS)cfg.sbUrl=uS;if(!cfg.sbKey&&uK)cfg.sbKey=uK;if(!cfg.assUrl&&uA)cfg.assUrl=uA;aplicarTema()}}},
  'marmoraria:bordas:v1':{sec:'bordas',get:function(){return bordas},set:function(v){if(Array.isArray(v)&&v.length)bordas=v}},
  'marmoraria:frontalespelho:v1':{sec:'frontalespelho',get:function(){return frontalEspelhoPrecos},set:function(v){if(v&&typeof v==='object')frontalEspelhoPrecos=Object.assign({},FRONTAL_ESPELHO_PADRAO,v)}},
  'marmoraria:recortes:v1':{sec:'recortes',get:function(){return recortesPrecos},set:function(v){if(v&&typeof v==='object')recortesPrecos=Object.assign({},RECORTES_PADRAO,v)}},
