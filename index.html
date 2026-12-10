@@ -6446,7 +6446,8 @@ function statusBackup(){
  var dias=Math.floor((Date.now()-new Date(u).getTime())/86400000);
  return{txt:'Último backup exportado: '+dataHoraTxt(u)+(dias>0?' (há '+dias+' dia'+(dias>1?'s':'')+')':' (hoje)'),alerta:dias>=3&&!!tem};
 }
-function nomeBackup(){var n=new Date();return 'backup-marmoraria-'+n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())+'-'+p2(n.getHours())+p2(n.getMinutes())+'.json'}
+function nomeBackup(){var n=new Date();return 'backup-marmoraria_'+p2(n.getDate())+'-'+p2(n.getMonth()+1)+'-'+n.getFullYear()+'_'+p2(n.getHours())+'h'+p2(n.getMinutes())+'.json'}
+function quandoBackup(){var n=new Date();return p2(n.getDate())+'/'+p2(n.getMonth()+1)+'/'+n.getFullYear()+' às '+p2(n.getHours())+':'+p2(n.getMinutes())}
 /* Compartilhar: abre a folha de compartilhamento do celular (WhatsApp, e-mail, Drive...) com o arquivo de backup */
 /* Compartilhar: o arquivo é montado ANTES do toque (ao abrir a aba Backup), porque o navegador só libera o
    compartilhamento dentro do próprio toque. O Chrome não aceita "application/json" em compartilhamento:
@@ -6465,7 +6466,7 @@ function bkpPreparar(){
     if(navigator.canShare&&navigator.canShare({files:[f1]}))arq=f1;
    }
   }catch(e){arq=null}
-  bkpPronto={arq:arq,iso:dados.exportadoEm,sg:sg};
+  bkpPronto={arq:arq,iso:dados.exportadoEm,sg:sg,quando:quandoBackup()};
  });
 }
 function compartilharBackup(){
@@ -6473,7 +6474,7 @@ function compartilharBackup(){
  if(!bkpPronto){bkpPreparar();aviso='';avisoSucesso='Preparando o backup… toque em Compartilhar de novo.';render();return}
  if(!bkpPronto.arq){aviso='Este aparelho não aceita compartilhar o arquivo de backup. Use "Exportar Backup" e depois envie o arquivo baixado.';avisoSucesso='';render();return}
  var iso=bkpPronto.iso;
- navigator.share({files:[bkpPronto.arq],title:'Backup Marmoraria'}).then(function(){
+ navigator.share({files:[bkpPronto.arq],title:'Backup Marmoraria – '+bkpPronto.quando,text:'Backup Marmoraria – '+bkpPronto.quando}).then(function(){
   try{LS.setItem(KULT,iso)}catch(e){}
   avisoSucesso='Backup compartilhado.';aviso='';bkpPronto=null;render();
  }).catch(function(e){
