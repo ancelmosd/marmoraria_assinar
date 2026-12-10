@@ -4223,6 +4223,7 @@ function vInstalacao(){
  var hoje=hojeISO();
  var base=lista.filter(function(o){
   var s=stDe(o),ins=instGet(o.id);
+  if(s==='pendente'||s==='cancelado')return false;
   return s==='aprovado'||s==='producao'||s==='concluido'||!!o.entrega||!!instMap[o.id]||(ins.fotos&&ins.fotos.length);
  });
  var cnt={agendadas:0,atrasadas:0,concluidas:0,todas:base.length};
@@ -7577,8 +7578,9 @@ function pcSoma(){
 function vPlanoEscolha(){
  var h='<p class="nota">Escolha um orçamento para importar as peças (tampos, frontais, espelhos, áreas molhadas, nichos etc.) e gerar o plano de corte.</p>';
  h+='<button class="sec" data-a="pc_abrir" data-id="avulso" data-or="picker">Plano avulso (digitar as peças)'+(pcSt.planos.avulso?' · salvo':'')+'</button>';
- if(!lista.length)h+='<p class="vazio">Nenhum orçamento salvo ainda.</p>';
- lista.forEach(function(o){
+ var pcL=lista.filter(function(o){var s=stDe(o);return s!=='pendente'&&s!=='cancelado'});
+ if(!pcL.length)h+='<p class="vazio">'+(lista.length?'Nenhum orçamento aprovado. Orçamentos pendentes ou cancelados não aparecem aqui.':'Nenhum orçamento salvo ainda.')+'</p>';
+ pcL.forEach(function(o){
   var n=(o.itens||[]).length;
   h+='<article class="item"><div><strong>'+(numTxt(o)?numTxt(o)+' ':'')+esc(o.cliente||'Sem cliente')+'</strong><br><small>'+n+' bancada(s)'+(o.projeto?' · '+esc(o.projeto):'')+(pcSt.planos[o.id]?' · plano salvo':'')+'</small></div>'
    +'<div class="dir"><button class="link" data-a="pc_abrir" data-id="'+esc(o.id)+'" data-or="picker">Abrir plano</button></div></article>';
