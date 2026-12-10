@@ -2758,12 +2758,18 @@ function vDesenho(){
 
 /* ---------- Estoque ---------- */
 var EST={
- materiais:{nome:'Materiais',campos:[['nome','Tipo de material','t'],['esp','Espessura da pedra (m)','u','Espessura'],['cch','Comprimento da chapa (m)','u','Comp. da chapa'],['lch','Largura da chapa (m)','u','Larg. da chapa'],['compra','Preço por m² (R$)','r','Compra'],['custo','Preço de custo por m² (R$)','r','Custo'],['markup','Markup (%)','p','Markup'],['venda','','c','Venda'],['qtd','Quantidade (m²)','n','Qtd'],['desc','Descrição','t']]},
+ materiais:{nome:'Materiais',campos:[['nome','Tipo de material','t'],['esp','Espessura da pedra (m)','u','Espessura'],['cch','Comprimento da chapa (m)','u','Comp. da chapa'],['lch','Largura da chapa (m)','u','Larg. da chapa'],['compra','Preço por m² (R$)','r','Compra'],['custo','Preço de custo por m² (R$)','r','Custo'],['markup','Markup (%)','p','Markup'],['venda','','c','Venda'],['nch','Quantidade (chapas)','n','Chapas'],['qtd','Quantidade (m²)','n','Qtd'],['desc','Descrição','t']]},
  retalhos:{nome:'Retalhos',campos:[['matid','Material do estoque','m'],['comp','Comprimento (m)','u','Comprimento'],['larg','Largura (m)','u','Largura'],['area','','a','Área'],['qtd','Quantidade (peças)','n','Qtd'],['desc','Descrição','t']]},
  insumos:{nome:'Insumos',campos:[['nome','Insumo','t'],['un','Unidade (un, kg, L...)','t','Unidade'],['qtd','Quantidade','n','Qtd'],['custo','Preço de custo (R$)','r','Custo'],['desc','Descrição','t']]},
  compl:{nome:'Produtos complementares',campos:[['nome','Produto','t'],['qtd','Quantidade','n','Qtd'],['custo','Preço de custo (R$)','r','Custo'],['markup','Markup (%)','p','Markup'],['venda','','c','Venda'],['desc','Descrição','t']]}
 };
 function nv(x){return Number(x)||0}
+/* Materiais: Quantidade (chapas) × comprimento × largura da chapa = Quantidade (m²) */
+function matAreaChapa(o){return nv(o.cch)*nv(o.lch)}
+function matQtdAuto(o){return nv(o.nch)>0&&matAreaChapa(o)>0}
+function matQtdCalc(o){return Number((nv(o.nch)*matAreaChapa(o)).toFixed(2))}
+/* depois de uma baixa em m², ajusta o nº de chapas (pode ficar fracionado, ex.: 1,6 chapa) */
+function matSyncChapas(m){if(m&&nv(m.nch)>0&&matAreaChapa(m)>0)m.nch=Number((nv(m.qtd)/matAreaChapa(m)).toFixed(2))}
 function espDe(o){return Number(o&&o.esp)||.02}
 /* retalho ↔ material do estoque: vínculo por id; retalho antigo (só com nome) liga sozinho se houver UM material com esse nome */
 function retMat(x){
@@ -2783,7 +2789,7 @@ function custoDe(o){return nv(o.custo)||nv(o.compra)}
 function venda(o){return custoDe(o)*(1+nv(o.markup)/100)}
 function calcTxt(){
  var o=eform;
- if(aba==='materiais')return 'Preço de venda: '+brl(venda(o))+' por m². Se o custo ficar em branco, vale o preço por m².';
+ if(aba==='materiais')return 'Preço de venda: '+brl(venda(o))+' por m². Se o custo ficar em branco, vale o preço por m².'+(matQtdAuto(o)?' Quantidade: '+fmtNum(nv(o.nch))+' chapa(s) × '+fmtNum(matAreaChapa(o))+' m² = '+fmtNum(matQtdCalc(o))+' m².':(nv(o.nch)>0?' Informe o comprimento e a largura da chapa para calcular a quantidade em m².':''));
  if(aba==='compl')return 'Preço de venda: '+brl(venda(o));
  if(aba==='retalhos'){var mr=retMat({matid:o.matid});return (mr?'Espessura do material: '+fmtU(espDe(mr))+' '+UN().nome+' · ':'')+'Área: '+(nv(o.comp)*nv(o.larg)).toFixed(2)+' m² por peça'}
  return '';
@@ -2806,7 +2812,8 @@ function resumo(){
  var L=est[aba],q=0,v=0;
  L.forEach(function(o){q+=nv(o.qtd);v+=custoDe(o)*nv(o.qtd)});
  if(aba==='retalhos'){var ar=0;L.forEach(function(o){ar+=nv(o.comp)*nv(o.larg)*nv(o.qtd)});return 'Área total em retalhos: '+ar.toFixed(2)+' m²'}
- return (aba==='materiais'?'Em estoque: '+q.toFixed(2)+' m² · ':'')+'Valor a custo: '+brl(v);
+ var ch=0;if(aba==='materiais')L.forEach(function(o){ch+=nv(o.nch)});
+ return (aba==='materiais'?'Em estoque: '+(ch>0?fmtNum(ch)+' chapa(s) · ':'')+q.toFixed(2)+' m² · ':'')+'Valor a custo: '+brl(v);
 }
 function vEstoque(){
  var d=EST[aba],h='<button class="link" data-a="inicio">Início</button><h1>Estoque</h1><div class="abas">';
@@ -2820,7 +2827,7 @@ function vEstoque(){
    return;
   }
   var num=c[2]!=='t';
-  h+='<label'+(c[0]==='nome'||c[0]==='desc'?' class="cheio"':'')+'>'+c[1].replace('(m)','('+UN().nome+')')+'<input '+(num?'inputmode="decimal" data-n="1" ':'')+(c[2]==='u'?'data-u="1" ':'')+'data-e="'+c[0]+'" value="'+(c[2]==='u'?fmtU(eform[c[0]]):esc(eform[c[0]]))+'"></label>';
+  h+='<label'+(c[0]==='nome'||c[0]==='desc'?' class="cheio"':'')+'>'+c[1].replace('(m)','('+UN().nome+')')+'<input '+(num?'inputmode="decimal" data-n="1" ':'')+(c[2]==='u'?'data-u="1" ':'')+'data-e="'+c[0]+'" value="'+(c[2]==='u'?fmtU(eform[c[0]]):esc(eform[c[0]]))+'"'+(aba==='materiais'&&c[0]==='qtd'&&matQtdAuto(eform)?' readonly title="Calculado: chapas × comprimento × largura"':'')+'></label>';
  });
  h+='</div><p class="nota" id="ecalc"></p><button class="primario" id="esalvar" data-a="esalvar"'+(aba==='retalhos'&&!retMat({matid:eform.matid})?' disabled':'')+'>'+(eedit?'Salvar alterações':'Adicionar')+'</button>'+(eedit?'<button class="link" data-a="ecancel">Cancelar edição</button>':'');
  h+='<h2>'+d.nome+' cadastrados</h2><p class="nota">'+resumo()+'</p>';
@@ -2835,6 +2842,11 @@ function vEstoque(){
 }
 function atualizarEst(){
  var e=document.getElementById('ecalc'),b=document.getElementById('esalvar');
+ if(aba==='materiais'){
+  var qi=document.querySelector('[data-e="qtd"]');
+  if(matQtdAuto(eform)){eform.qtd=String(matQtdCalc(eform));if(qi){qi.value=eform.qtd;qi.readOnly=true}}
+  else if(qi)qi.readOnly=false;
+ }
  if(e)e.textContent=calcTxt();
  if(b)b.disabled=aba==='retalhos'?!retMat({matid:eform.matid}):!String(eform.nome||'').trim();
 }
@@ -4337,12 +4349,12 @@ function prodInstClick(a,b){
    pcGrupos(pl).forEach(function(g){
     var res=pcGrupoOtim(g,nRef,250),m2=res.nNovas>0?(res.areaNovas/1e6):(res.areaPecas/1e6);
     var mat=matEstoque(g.mat,g.esp);
-    if(mat&&m2>0){mat.qtd=Math.max(0,Number((nv(mat.qtd)-m2).toFixed(2)));baixou+=m2;nomes.push(mat.nome+' (-'+fmtNum(m2)+' m²)')}
+    if(mat&&m2>0){mat.qtd=Math.max(0,Number((nv(mat.qtd)-m2).toFixed(2)));matSyncChapas(mat);baixou+=m2;nomes.push(mat.nome+' (-'+fmtNum(m2)+' m²)')}
    });
   }else{
    (oo3.itens||[]).forEach(function(it){
     var m2=areaQ(it),mat=matEstoque(it.material,it.espessura||.02);
-    if(mat&&m2>0){mat.qtd=Math.max(0,Number((nv(mat.qtd)-m2).toFixed(2)));baixou+=m2;nomes.push(mat.nome+' (-'+fmtNum(m2)+' m²)')}
+    if(mat&&m2>0){mat.qtd=Math.max(0,Number((nv(mat.qtd)-m2).toFixed(2)));matSyncChapas(mat);baixou+=m2;nomes.push(mat.nome+' (-'+fmtNum(m2)+' m²)')}
    });
   }
   if(!baixou){aviso='Nenhum material do orçamento corresponde exatamente ao cadastrado no Estoque (nome e espessura).';return}
@@ -7091,6 +7103,7 @@ app.addEventListener('click',function(e){
    var o={};EST[aba].campos.forEach(function(c){if(c[2]==='c'||c[2]==='a')return;o[c[0]]=(c[2]==='t'||c[2]==='m')?String(eform[c[0]]||'').trim():nv(eform[c[0]])});
    if(aba==='retalhos'){var mv=retMat({matid:o.matid});if(!mv)return;o.nome=mv.nome}
    if(aba==='materiais'&&!(o.esp>0))o.esp=.02;
+   if(aba==='materiais'&&matQtdAuto(o))o.qtd=matQtdCalc(o);
    if(eedit)est[aba]=est[aba].map(function(x){if(x.id!==eedit)return x;o.id=x.id;return o});
    else{o.id=newId();est[aba].push(o)}
    gravarEst();eform={};eedit=null;econf=null;
