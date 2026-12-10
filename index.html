@@ -801,6 +801,8 @@ function conSeqProx(){var m=0;conLista.forEach(function(c){if((Number(c.num)||0)
 function conNumTxt(c){var n=Math.floor(Number(c&&c.num))||0;return n?'C'+(n<1000?('000'+n).slice(-3):String(n)):''}
 function conOrc(c){return c&&c.orcId?(lista.filter(function(o){return o.id===c.orcId})[0]||null):null}
 function projGet(orcId){return projMap[orcId]||{status:'pendente',resp:'',data:'',obs:''}}
+function projConferido(orcId){return projGet(orcId).status==='conferido'}
+var PROJ_MSG_CONF='Projeto ainda não conferido. Peça ao setor de Projetos para conferir o projeto antes de liberar a produção.';
 function projSet(orcId,patch){projMap[orcId]=Object.assign(projGet(orcId),patch);gravarProj()}
 function projVisita(o){
  return visLista.filter(function(v){return v.orcId===o.id||(o.clienteId&&v.clienteId===o.clienteId)})[0]||null;
@@ -4134,7 +4136,7 @@ app.addEventListener('change',function(e){
  if(t.dataset.conchk==='aprova'){conAprovaPed=t.checked}
 });
 function vProducao(){
- if(prodId){var op=lista.filter(function(x){return x.id===prodId})[0];if(op)return vProducaoDet(op)}
+ if(prodId){var op=lista.filter(function(x){return x.id===prodId})[0];if(op&&projConferido(op.id))return vProducaoDet(op);if(op){prodId=null;aviso=PROJ_MSG_CONF;avisoSucesso=''}}
  var L=lista.filter(function(o){
   var s=stDe(o);
   if(prodFiltro==='ativos')return s==='aprovado'||s==='producao';
@@ -4166,10 +4168,11 @@ function vProducao(){
    +'<div class="prod-prog"><div style="width:'+rs.pct+'%"></div></div>'
    +'<small class="nota">Projeto: '+(pj.status==='conferido'?'<span class="sucesso">Conferido ✓</span>':'Aguardando conferência')
    +(pr.baixaEst?' · <span class="sucesso">Estoque baixado ('+fmtNum(pr.baixaM2)+' m²)</span>':'')+'</small>'
+   +(pj.status==='conferido'?'':'<p class="nota confirma" role="note" style="margin:6px 0 0">🔒 '+esc(PROJ_MSG_CONF)+'</p>')
    +'<div class="com-ac">'
-   +'<button type="button" class="primario" style="padding:7px 12px;font-size:13px" data-a="prod_abrir" data-id="'+esc(o.id)+'">🏭 Controlar peças</button>'
-   +(st==='aprovado'?'<button type="button" class="sec" style="padding:7px 12px;font-size:13px" data-a="prod_iniciar" data-id="'+esc(o.id)+'">▶ Iniciar produção</button>':'')
-   +'<button type="button" class="link" data-a="pc_abrir" data-or="producao" data-id="'+esc(o.id)+'">✂️ Plano / Etiquetas</button>'
+   +'<button type="button" class="primario" style="padding:7px 12px;font-size:13px" data-a="prod_abrir" data-id="'+esc(o.id)+'"'+(pj.status==='conferido'?'':' disabled title="Aguardando conferência do projeto"')+'>'+(pj.status==='conferido'?'🏭':'🔒')+' Controlar peças</button>'
+   +(st==='aprovado'?'<button type="button" class="sec" style="padding:7px 12px;font-size:13px'+(pj.status==='conferido'?'':';opacity:.45;cursor:not-allowed')+'" data-a="prod_iniciar" data-id="'+esc(o.id)+'"'+(pj.status==='conferido'?'':' disabled title="Aguardando conferência do projeto"')+'>'+(pj.status==='conferido'?'▶':'🔒')+' Iniciar produção</button>':'')
+   +'<button type="button" class="link" data-a="pc_abrir" data-or="producao" data-id="'+esc(o.id)+'"'+(pj.status==='conferido'?'':' disabled title="Aguardando conferência do projeto" style="opacity:.45;cursor:not-allowed;text-decoration:none"')+'>'+(pj.status==='conferido'?'✂️':'🔒')+' Plano / Etiquetas</button>'
    +'</div></article>';
  });
  return h;
@@ -4310,9 +4313,10 @@ function vInstalacaoDet(o){
 
 function prodInstClick(a,b){
  if(a==='prod_filtro'){prodFiltro=b.dataset.k||'ativos';return}
- if(a==='prod_abrir'){prodId=b.dataset.id;try{window.scrollTo(0,0)}catch(x){}return}
+ if(a==='prod_abrir'){if(!projConferido(b.dataset.id)){aviso=PROJ_MSG_CONF;avisoSucesso='';return}prodId=b.dataset.id;try{window.scrollTo(0,0)}catch(x){}return}
  if(a==='prod_voltar'){prodId=null;return}
  if(a==='prod_iniciar'){
+  if(!projConferido(b.dataset.id)){aviso=PROJ_MSG_CONF;avisoSucesso='';return}
   var oo=lista.filter(function(x){return x.id===b.dataset.id})[0];
   if(oo){oo.status='producao';gravar();avisoSucesso='Pedido movido para Em produção.'}
   return;
@@ -7730,7 +7734,7 @@ app.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.data
 function pcClick(a,b){
  var pl=pcPlano(),i,p;
  if(a==='pc_picker'){pcId=null;pcRes=null;pcOrigem='inicio';pcMsg='';tela='plano';try{window.scrollTo(0,0)}catch(x){}}
- else if(a==='pc_abrir')pcAbrir(b.dataset.id,b.dataset.or||'inicio');
+ else if(a==='pc_abrir'){if(b.dataset.or==='producao'&&!projConferido(b.dataset.id)){aviso=PROJ_MSG_CONF;avisoSucesso='';render()}else pcAbrir(b.dataset.id,b.dataset.or||'inicio')}
  else if(a==='pc_peca')pcPecaModal(b.dataset.ck);
  else if(a==='pc_voltar'){
   pcMsg='';
