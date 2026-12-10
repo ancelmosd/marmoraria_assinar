@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento Marmoraria</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5C4D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marmoraria">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <style>
 :root{--bg:#E6E8E8;--card:#F6F7F7;--ink:#1E2428;--mute:#4B565B;--line:#9AA5A3;--verde:#1F5C4D;--on:#fff;--warn:#8A5A00;--err:#A12B2B;--sucesso:#1B6B48;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171C1F;--card:#222A2E;--ink:#E8ECEC;--mute:#A9B4B6;--line:#566267;--verde:#58B79F;--on:#0F1A17;--warn:#E0B054;--err:#F08A8A;--sucesso:#52C794;color-scheme:dark}}
@@ -9372,6 +9380,39 @@ if(sbSyncAtivo())setTimeout(function(){sbPull(true,false)},200);
 numerarLista();
 syncClientesAvulsos();
 render();
+</script>
+<div id="pwaBarra" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;gap:8px;align-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)">
+<span id="pwaTxt">Instalar o app neste aparelho?</span>
+<button type="button" id="pwaOk" class="primario" style="padding:8px 14px;border-radius:999px">Instalar</button>
+<button type="button" id="pwaNao" aria-label="Fechar" style="background:none;border:0;color:var(--mute);font-size:18px;padding:4px 8px">✕</button>
+</div>
+<script>
+(function(){
+ var barra=document.getElementById('pwaBarra'),txt=document.getElementById('pwaTxt'),ok=document.getElementById('pwaOk'),nao=document.getElementById('pwaNao');
+ var acao=null;
+ function mostrar(t,b,fn){txt.textContent=t;ok.textContent=b;acao=fn;barra.style.display='flex'}
+ nao.onclick=function(){barra.style.display='none';try{localStorage.setItem('pwa_instalar_fechado','1')}catch(e){}};
+ ok.onclick=function(){barra.style.display='none';if(acao)acao()};
+ var pedido=null;
+ window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();pedido=e;
+  var fechado=false;try{fechado=localStorage.getItem('pwa_instalar_fechado')==='1'}catch(x){}
+  if(!fechado)mostrar('Instalar o app neste aparelho?','Instalar',function(){pedido.prompt();pedido=null});
+ });
+ window.addEventListener('appinstalled',function(){barra.style.display='none'});
+ if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+ var recarregando=false;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregando)return;recarregando=true;location.reload()});
+ window.addEventListener('load',function(){
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+   function avisar(w){mostrar('Nova versão disponível.','Atualizar',function(){w.postMessage('atualizar')})}
+   if(reg.waiting&&navigator.serviceWorker.controller)avisar(reg.waiting);
+   reg.addEventListener('updatefound',function(){var w=reg.installing;if(!w)return;
+    w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)avisar(w)})});
+   setInterval(function(){reg.update()},60*60*1000);
+  }).catch(function(){});
+ });
+})();
 </script>
 </body>
 </html>
