@@ -992,7 +992,11 @@ var CFG_DEF=JSON.parse(JSON.stringify(cfg)),CFG_STR=['emp','tel','val','cond','i
 function logoOk(x){return typeof x==='string'&&x.length<700000&&/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)}
 function assinOk(x){return typeof x==='string'&&x.length<400000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(x)}
 var UNS={mm:{nome:'mm',f:.001},cm:{nome:'cm',f:.01},m:{nome:'m',f:1},pol:{nome:'pol',f:.0254}};
-try{var _c=JSON.parse(LS.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq);if(_c.prat&&typeof _c.prat==='object')cfg.prat=pratNorm(_c.prat)}catch(e){}
+/* Configuração do nome dos PDFs: o que entra no nome do arquivo */
+var PDFN_OP=[['emp','Nome da marmoraria'],['doc','Nome do documento'],['cli','Nome do cliente'],['data','Data'],['hora','Horário']];
+function pdfNomeNorm(o){var r={};PDFN_OP.forEach(function(x){r[x[0]]=!(o&&o[x[0]]===false)});return r}
+function pdfNomeCfg(){if(!cfg.pdfNome||typeof cfg.pdfNome!=='object')cfg.pdfNome=pdfNomeNorm(null);return cfg.pdfNome}
+try{var _c=JSON.parse(LS.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq);if(_c.prat&&typeof _c.prat==='object')cfg.prat=pratNorm(_c.prat);if(_c.pdfNome&&typeof _c.pdfNome==='object')cfg.pdfNome=pdfNomeNorm(_c.pdfNome)}catch(e){}
 function UN(){return UNS[cfg.un]}
 /* Espessura das linhas dos desenhos: multiplica os traços das vistas (topo, 3D e folha de 4 vistas) */
 function ajLinha(svg){
@@ -5786,6 +5790,9 @@ function vConfig(){
    +'<label>Último nº de orçamento usado<input inputmode="numeric" data-pf="seq" value="'+esc(String(cfg.seq||0))+'"></label></div>'
    +'<p class="nota">Os orçamentos seguem uma contagem sequencial (#001, #002…). Informe aqui o último número que você já usou para continuar a partir dele.</p>'
 +'<p class="nota">As chaves do Supabase e a URL da página <strong>assinar.html</strong> ficam em <strong>Configurações › Administrativo</strong>.</p>'
+   +'<h2>Nome do arquivo PDF</h2><p class="nota">Marque o que deve aparecer no nome dos PDFs salvos (proposta, contrato, recibo, plano de corte, etiquetas…).</p>'
+   +'<div class="grade">'+PDFN_OP.map(function(x){return '<label class="chk"><input type="checkbox" data-pdfn="'+x[0]+'"'+(pdfNomeCfg()[x[0]]?' checked':'')+'>'+x[1]+'</label>'}).join('')+'</div>'
+   +'<p class="nota" id="pdfnPrev">Exemplo: <strong>'+esc(pdfNomeMontar('Proposta','João Silva',new Date(2026,11,9,23,48)))+'.pdf</strong></p>'
    +'<h2>Logo da empresa</h2>'
    +(cfg.logo?'<div class="assin-prev"><img src="'+cfg.logo+'" alt="Logo"></div><button class="sec" data-a="logoremover">Remover logo</button>':'<p class="nota">Nenhuma logo adicionada.</p>')
    +'<input type="file" id="inplogo" accept="image/*" style="display:none"><button class="sec" data-a="logoescolher">'+(cfg.logo?'Trocar logo':'Escolher logo')+'</button>'
@@ -6371,7 +6378,7 @@ function lerDados(d){
   if(['light','dark','auto'].indexOf(c.tema)>-1)n.tema=c.tema;
   if(UNS[c.un])n.un=c.un;
   if(Number(c.lw)>=.2&&Number(c.lw)<=3)n.lw=Number(c.lw);
-  CFG_STR.forEach(function(k){if(typeof c[k]==='string')n[k]=c[k]});if(assinOk(c.assin))n.assin=c.assin;if(logoOk(c.logo))n.logo=c.logo;if(Number(c.seq)>0)n.seq=Math.floor(Number(c.seq));if(c.obs===undefined&&typeof c.cond==='string'&&c.cond)n.obs=c.cond;if(c.etq&&typeof c.etq==='object')n.etq=etqNorm(c.etq);if(c.prat&&typeof c.prat==='object')n.prat=pratNorm(c.prat);
+  CFG_STR.forEach(function(k){if(typeof c[k]==='string')n[k]=c[k]});if(assinOk(c.assin))n.assin=c.assin;if(logoOk(c.logo))n.logo=c.logo;if(Number(c.seq)>0)n.seq=Math.floor(Number(c.seq));if(c.obs===undefined&&typeof c.cond==='string'&&c.cond)n.obs=c.cond;if(c.etq&&typeof c.etq==='object')n.etq=etqNorm(c.etq);if(c.prat&&typeof c.prat==='object')n.prat=pratNorm(c.prat);if(c.pdfNome&&typeof c.pdfNome==='object')n.pdfNome=pdfNomeNorm(c.pdfNome);
   r.cfg=n;
  }
  if(d.planoCorte&&typeof d.planoCorte==='object'&&!Array.isArray(d.planoCorte)){
@@ -9432,12 +9439,24 @@ function pdfCliente(){
 }
 function pdfLimpar(x){return String(x||'').replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim()}
 var pdfTituloOrig=null;
+function pdfNomeMontar(doc,cli,n){
+ var c=pdfNomeCfg(),p=function(v){return (v<10?'0':'')+v},partes=[];
+ if(c.emp)partes.push(pdfLimpar(cfg.emp)||'Marmoraria');
+ if(c.doc)partes.push(doc);
+ if(c.cli&&pdfLimpar(cli))partes.push(pdfLimpar(cli));
+ var dt=c.data?p(n.getDate())+'-'+p(n.getMonth()+1)+'-'+n.getFullYear():'',hr=c.hora?p(n.getHours())+'h'+p(n.getMinutes()):'';
+ if(dt||hr)partes.push((dt+' '+hr).trim());
+ return partes.length?partes.join(' - '):doc;
+}
 window.addEventListener('beforeprint',function(){
  if(pdfTituloOrig===null)pdfTituloOrig=document.title;
- var n=new Date(),p=function(v){return (v<10?'0':'')+v};
- var quando=p(n.getDate())+'-'+p(n.getMonth()+1)+'-'+n.getFullYear()+' '+p(n.getHours())+'h'+p(n.getMinutes());
- var cli=pdfLimpar(pdfCliente());
- document.title=[pdfLimpar(cfg.emp)||'Marmoraria',pdfDocNome()].concat(cli?[cli]:[]).concat([quando]).join(' - ');
+ document.title=pdfNomeMontar(pdfDocNome(),pdfCliente(),new Date());
+});
+app.addEventListener('change',function(e){
+ var t=e.target;if(!t||!t.dataset||!t.dataset.pdfn)return;
+ pdfNomeCfg()[t.dataset.pdfn]=t.checked;gravarCfg();
+ var pv=document.getElementById('pdfnPrev');
+ if(pv)pv.innerHTML='Exemplo: <strong>'+esc(pdfNomeMontar('Proposta','João Silva',new Date(2026,11,9,23,48)))+'.pdf</strong>';
 });
 window.addEventListener('afterprint',function(){if(pdfTituloOrig!==null){document.title=pdfTituloOrig;pdfTituloOrig=null}});
 
