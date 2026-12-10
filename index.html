@@ -6450,7 +6450,7 @@ function nomeBackup(){var n=new Date();return 'backup-marmoraria-'+n.getFullYear
 /* Compartilhar: abre a folha de compartilhamento do celular (WhatsApp, e-mail, Drive...) com o arquivo de backup */
 /* Compartilhar: o arquivo é montado ANTES do toque (ao abrir a aba Backup), porque o navegador só libera o
    compartilhamento dentro do próprio toque. O Chrome não aceita "application/json" em compartilhamento:
-   tenta JSON e, se recusado, texto (.json e depois .txt). */
+   envia como texto .txt (aceito pelo Chrome e pelo Safari); a importação aceita .txt e .json. */
 var bkpPronto=null;
 function bkpSig(){try{return JSON.stringify([lista,clientes,est,pcSt,prodMap,instMap,cfg,comLista,visLista,conLista,projMap,finLanc,finFunc]).length}catch(e){return 0}}
 function bkpPreparar(){
@@ -6458,7 +6458,7 @@ function bkpPreparar(){
  var sg=bkpSig(),dados=coletarDados();
  mediaExportarTudo(function(med){
   if(med&&Object.keys(med).length)dados.media=med;
-  var txt=JSON.stringify(dados,null,2),nm=nomeBackup(),arq=null,ops=[['application/json',nm],['text/plain',nm],['text/plain',nm.replace(/\.json$/,'.txt')]];
+  var txt=JSON.stringify(dados,null,2),nm=nomeBackup(),arq=null,ops=[['text/plain',nm.replace(/\.json$/,'.txt')],['application/json',nm]];
   try{
    for(var k=0;k<ops.length&&!arq;k++){
     var f1=new File([txt],ops[k][1],{type:ops[k][0]});
@@ -6478,10 +6478,12 @@ function compartilharBackup(){
   avisoSucesso='Backup compartilhado.';aviso='';bkpPronto=null;render();
  }).catch(function(e){
   if(e&&e.name==='AbortError')return;
-  aviso='Não foi possível compartilhar ('+((e&&e.name)||'erro')+'). Use "Exportar Backup" e envie o arquivo baixado.';avisoSucesso='';render();
+  bkpPronto=null;
+  /* o navegador recusou o compartilhamento: baixa o arquivo para não ficar sem backup */
+  exportarBackup('O celular não permitiu compartilhar o arquivo, então ele foi salvo na pasta Downloads (envie de lá pelo WhatsApp, e-mail ou Drive). ');
  });
 }
-function exportarBackup(){
+function exportarBackup(pre){
  var dados=coletarDados();
  mediaExportarTudo(function(med){
   if(med&&Object.keys(med).length)dados.media=med;
@@ -6496,7 +6498,7 @@ function exportarBackup(){
  document.body.removeChild(a);
  setTimeout(function(){URL.revokeObjectURL(url)},1500);
  try{LS.setItem(KULT,dados.exportadoEm)}catch(e){}
- avisoSucesso='Backup baixado: '+dados.resumo.orcamentos+' orçamento(s), '+dados.resumo.clientes+' cliente(s), '+dados.resumo.estoque+' item(ns) de estoque, '+dados.resumo.bordas+' borda(s) e '+dados.resumo.colas+' cola(s), além das configurações.';
+ avisoSucesso=(pre||'')+'Backup baixado: '+dados.resumo.orcamentos+' orçamento(s), '+dados.resumo.clientes+' cliente(s), '+dados.resumo.estoque+' item(ns) de estoque, '+dados.resumo.bordas+' borda(s) e '+dados.resumo.colas+' cola(s), além das configurações.';
  aviso='';
   render();
  });
