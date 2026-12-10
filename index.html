@@ -579,7 +579,7 @@ body.sem-nav .app-nav,body.sem-nav .app-top,body.sem-nav .app-bd{display:none !i
   <main id="app"></main>
  </div>
 </div>
-<script>
+<script type="text/plain" id="appMain">
 var TIPOS={
  reta:{nome:'Reta',d:'4,12 36,12 36,28 4,28',campos:[['a','Comprimento'],['p','Profundidade'],['e','Altura do espelho'],['f','Altura do frontal'],['h','Altura até o piso']]},
  l:{nome:'Em L',d:'4,6 36,6 36,16 14,16 14,34 4,34',campos:[['a','Lado A'],['b','Lado B'],['pa','Profundidade do lado A'],['pb','Profundidade do lado B'],['t','Transpasse'],['e','Altura do espelho'],['f','Altura do frontal'],['h','Altura até o piso']]},
@@ -604,12 +604,12 @@ var KPRD='marmoraria:producao:v1',KINS='marmoraria:instalacao:v1';
 /* ---------- Fase 5: Financeiro Global (Contas a pagar, Despesas e Receitas) ---------- */
 var KFINL='marmoraria:fin_lanc:v1';
 var finLanc=[];
-try{var _fl=JSON.parse(localStorage.getItem(KFINL)||'[]');if(Array.isArray(_fl))finLanc=_fl}catch(e){}
-function gravarFinL(){try{localStorage.setItem(KFINL,JSON.stringify(finLanc));aviso=''}catch(e){aviso='Não foi possível salvar lançamentos financeiros.'}}
+try{var _fl=JSON.parse(LS.getItem(KFINL)||'[]');if(Array.isArray(_fl))finLanc=_fl}catch(e){}
+function gravarFinL(){try{LS.setItem(KFINL,JSON.stringify(finLanc));aviso=''}catch(e){aviso='Não foi possível salvar lançamentos financeiros.'}}
 var KFUNC='marmoraria:fin_func:v1';
 var finFunc=[];
-try{var _ff=JSON.parse(localStorage.getItem(KFUNC)||'[]');if(Array.isArray(_ff))finFunc=_ff}catch(e){}
-function gravarFunc(){try{localStorage.setItem(KFUNC,JSON.stringify(finFunc));aviso=''}catch(e){aviso='Não foi possível salvar funcionários.'}}
+try{var _ff=JSON.parse(LS.getItem(KFUNC)||'[]');if(Array.isArray(_ff))finFunc=_ff}catch(e){}
+function gravarFunc(){try{LS.setItem(KFUNC,JSON.stringify(finFunc));aviso=''}catch(e){aviso='Não foi possível salvar funcionários.'}}
 
 var FUNC_MODOS=[
  ['mensal','Valor fixo por mês'],
@@ -675,10 +675,10 @@ function finGlobalCalc(per){
 }
 
 var prodMap={},instMap={};
-try{var _pd=JSON.parse(localStorage.getItem(KPRD)||'{}');if(_pd&&typeof _pd==='object'&&!Array.isArray(_pd))prodMap=_pd}catch(e){}
-try{var _in=JSON.parse(localStorage.getItem(KINS)||'{}');if(_in&&typeof _in==='object'&&!Array.isArray(_in))instMap=_in}catch(e){}
-function gravarProd(){try{localStorage.setItem(KPRD,JSON.stringify(prodMap));aviso=''}catch(e){aviso='Não foi possível salvar produção.'}}
-function gravarInst(){try{localStorage.setItem(KINS,JSON.stringify(instMap));aviso=''}catch(e){aviso='Não foi possível salvar instalação.'}}
+try{var _pd=JSON.parse(LS.getItem(KPRD)||'{}');if(_pd&&typeof _pd==='object'&&!Array.isArray(_pd))prodMap=_pd}catch(e){}
+try{var _in=JSON.parse(LS.getItem(KINS)||'{}');if(_in&&typeof _in==='object'&&!Array.isArray(_in))instMap=_in}catch(e){}
+function gravarProd(){try{LS.setItem(KPRD,JSON.stringify(prodMap));aviso=''}catch(e){aviso='Não foi possível salvar produção.'}}
+function gravarInst(){try{LS.setItem(KINS,JSON.stringify(instMap));aviso=''}catch(e){aviso='Não foi possível salvar instalação.'}}
 
 var PROD_ETAPAS=[
  ['fila','Na fila','#4B565B'],
@@ -775,10 +775,10 @@ function prodResumo(o){
 }
 
 var conLista=[],projMap={};
-try{var _cn=JSON.parse(localStorage.getItem(KCON)||'[]');if(Array.isArray(_cn))conLista=_cn}catch(e){}
-try{var _pj=JSON.parse(localStorage.getItem(KPRJ)||'{}');if(_pj&&typeof _pj==='object'&&!Array.isArray(_pj))projMap=_pj}catch(e){}
-function gravarCon(){try{localStorage.setItem(KCON,JSON.stringify(conLista));aviso=''}catch(e){aviso='Não foi possível salvar contratos.'}}
-function gravarProj(){try{localStorage.setItem(KPRJ,JSON.stringify(projMap));aviso=''}catch(e){aviso='Não foi possível salvar dados do projeto.'}}
+try{var _cn=JSON.parse(LS.getItem(KCON)||'[]');if(Array.isArray(_cn))conLista=_cn}catch(e){}
+try{var _pj=JSON.parse(LS.getItem(KPRJ)||'{}');if(_pj&&typeof _pj==='object'&&!Array.isArray(_pj))projMap=_pj}catch(e){}
+function gravarCon(){try{LS.setItem(KCON,JSON.stringify(conLista));aviso=''}catch(e){aviso='Não foi possível salvar contratos.'}}
+function gravarProj(){try{LS.setItem(KPRJ,JSON.stringify(projMap));aviso=''}catch(e){aviso='Não foi possível salvar dados do projeto.'}}
 
 var CON_CLAUSULAS_DEF='1. DO OBJETO: A CONTRATADA compromete-se a fornecer e executar os serviços de marmoraria descritos neste instrumento, conforme medidas e acabamentos aprovados pelo CONTRATANTE.\n'
  +'2. DO MATERIAL: Por tratar-se de rocha natural ou industrializada, podem ocorrer pequenas variações de tonalidade, veios e cristais inerentes ao material.\n'
@@ -808,10 +808,10 @@ function projVisita(o){
 
 var KCOM='marmoraria:comercial:v1',KVIS='marmoraria:visitas:v1',KMEDFB='marmoraria:media_fb:v1';
 var comLista=[],visLista=[],mediaCache={},mediaDB=null,mediaWait={};
-try{var _cm=JSON.parse(localStorage.getItem(KCOM)||'[]');if(Array.isArray(_cm))comLista=_cm}catch(e){}
-try{var _vs=JSON.parse(localStorage.getItem(KVIS)||'[]');if(Array.isArray(_vs))visLista=_vs}catch(e){}
-function gravarCom(){try{localStorage.setItem(KCOM,JSON.stringify(comLista));aviso=''}catch(e){aviso='Não foi possível salvar dados comerciais.'}}
-function gravarVis(){try{localStorage.setItem(KVIS,JSON.stringify(visLista));aviso=''}catch(e){aviso='Não foi possível salvar visitas técnicas.'}}
+try{var _cm=JSON.parse(LS.getItem(KCOM)||'[]');if(Array.isArray(_cm))comLista=_cm}catch(e){}
+try{var _vs=JSON.parse(LS.getItem(KVIS)||'[]');if(Array.isArray(_vs))visLista=_vs}catch(e){}
+function gravarCom(){try{LS.setItem(KCOM,JSON.stringify(comLista));aviso=''}catch(e){aviso='Não foi possível salvar dados comerciais.'}}
+function gravarVis(){try{LS.setItem(KVIS,JSON.stringify(visLista));aviso=''}catch(e){aviso='Não foi possível salvar visitas técnicas.'}}
 
 var COM_EST=[
  ['lead','Novo contato','#E08A2E'],
@@ -842,8 +842,8 @@ function idbAbrir(cb){
   req.onerror=function(){cb(null)};
  }catch(e){cb(null)}
 }
-function fbLer(){try{return JSON.parse(localStorage.getItem(KMEDFB)||'{}')}catch(e){return{}}}
-function fbGravar(o){try{localStorage.setItem(KMEDFB,JSON.stringify(o))}catch(e){}}
+function fbLer(){try{return JSON.parse(LS.getItem(KMEDFB)||'{}')}catch(e){return{}}}
+function fbGravar(o){try{LS.setItem(KMEDFB,JSON.stringify(o))}catch(e){}}
 function mediaSalvar(id,dataUrl,cb){
  if(!id||!dataUrl)return;
  mediaCache[id]=dataUrl;
@@ -938,12 +938,12 @@ var editandoOrcId=null,editandoItemIndex=null,recAberto=null,verDes=null,verModo
 /* Offsets de arraste das cotas no modo 3D: { 'a': [dx,dy], 'pa': [dx,dy], ... } */
 var cotaOffsets={};
 
-try{lista=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){lista=[]}
+try{lista=JSON.parse(LS.getItem(KEY)||'[]')}catch(e){lista=[]}
 lista.forEach(function(o){if(!o.itens&&o.tipo)o.itens=[{tipo:o.tipo,material:o.material,preco:o.preco,medidas:o.medidas,borda:o.borda,cima:o.cima,lados:o.lados,rec:o.rec,recm:o.recm,area:o.area,total:o.total}]});
-try{var _e=JSON.parse(localStorage.getItem(KEST)||'{}');Object.keys(est).forEach(function(k){if(Array.isArray(_e[k]))est[k]=_e[k]})}catch(e){}
+try{var _e=JSON.parse(LS.getItem(KEST)||'{}');Object.keys(est).forEach(function(k){if(Array.isArray(_e[k]))est[k]=_e[k]})}catch(e){}
 
-function gravar(){try{localStorage.setItem(KEY,JSON.stringify(lista));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
-function gravarEst(){try{localStorage.setItem(KEST,JSON.stringify(est));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
+function gravar(){try{LS.setItem(KEY,JSON.stringify(lista));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
+function gravarEst(){try{LS.setItem(KEST,JSON.stringify(est));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
 function newId(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random()}
 
 var ETQ_DEF={preset:'termica100x60',fw:100,fh:60,larg:94,alt:54,ms:3,me:3,eh:0,ev:0,cols:1,lins:1,borda:true,isoTipo:'solido',isoLw:.25,qr:true,qrMm:0,codTipo:'qr'};
@@ -990,7 +990,7 @@ var CFG_DEF=JSON.parse(JSON.stringify(cfg)),CFG_STR=['emp','tel','val','cond','i
 function logoOk(x){return typeof x==='string'&&x.length<700000&&/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)}
 function assinOk(x){return typeof x==='string'&&x.length<400000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(x)}
 var UNS={mm:{nome:'mm',f:.001},cm:{nome:'cm',f:.01},m:{nome:'m',f:1},pol:{nome:'pol',f:.0254}};
-try{var _c=JSON.parse(localStorage.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq);if(_c.prat&&typeof _c.prat==='object')cfg.prat=pratNorm(_c.prat)}catch(e){}
+try{var _c=JSON.parse(LS.getItem(KCFG)||'{}');if(['light','dark','auto'].indexOf(_c.tema)>-1)cfg.tema=_c.tema;if(UNS[_c.un])cfg.un=_c.un;if(Number(_c.lw)>=.2&&Number(_c.lw)<=3)cfg.lw=Number(_c.lw);CFG_STR.forEach(function(k){if(typeof _c[k]==='string')cfg[k]=_c[k]});if(_c.prazo==='Até {data}')cfg.prazo=CFG_DEF.prazo;if(assinOk(_c.assin))cfg.assin=_c.assin;if(logoOk(_c.logo))cfg.logo=_c.logo;if(Number(_c.seq)>0)cfg.seq=Math.floor(Number(_c.seq));if(_c.obs===undefined&&cfg.cond)cfg.obs=cfg.cond;if(_c.etq&&typeof _c.etq==='object')cfg.etq=etqNorm(_c.etq);if(_c.prat&&typeof _c.prat==='object')cfg.prat=pratNorm(_c.prat)}catch(e){}
 function UN(){return UNS[cfg.un]}
 /* Espessura das linhas dos desenhos: multiplica os traços das vistas (topo, 3D e folha de 4 vistas) */
 function ajLinha(svg){
@@ -1002,7 +1002,7 @@ function ajLinha(svg){
 function fmtU(m){if(m===''||m==null)return'';var x=Number(m)/UN().f;return isNaN(x)?'':String(parseFloat(x.toFixed(cfg.un==='mm'?1:4)))}
 function toM(v){var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':String(n*UN().f)}
 function aplicarTema(){var r=document.documentElement;if(!r)return;if(cfg.tema==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.tema)}
-function gravarCfg(){try{localStorage.setItem(KCFG,JSON.stringify(cfg))}catch(e){}}
+function gravarCfg(){try{LS.setItem(KCFG,JSON.stringify(cfg))}catch(e){}}
 function temaNome(){return{light:'claro',dark:'escuro',auto:'automático'}[cfg.tema]}
 aplicarTema();
 
@@ -1015,21 +1015,21 @@ var BORDAS_PADRAO=[
  {id:'bisote',nome:'Bisotê',preco:40}
 ];
 var bordas=[];
-try{bordas=JSON.parse(localStorage.getItem(KBORD)||'null')}catch(e){bordas=null}
+try{bordas=JSON.parse(LS.getItem(KBORD)||'null')}catch(e){bordas=null}
 if(!Array.isArray(bordas)||!bordas.length)bordas=JSON.parse(JSON.stringify(BORDAS_PADRAO));
-function gravarBordas(){try{localStorage.setItem(KBORD,JSON.stringify(bordas))}catch(e){}}
+function gravarBordas(){try{LS.setItem(KBORD,JSON.stringify(bordas))}catch(e){}}
 
 /* ---------- Recortes (Preços unitários) ---------- */
 var RECORTES_PADRAO={cuba:50,cooktop:60,torneira:20,cubaApoio:20,cubaEsculpida:250,recorteInterno:0};
 var recortesPrecos=Object.assign({},RECORTES_PADRAO);
-try{var _r=JSON.parse(localStorage.getItem(KREC)||'{}');if(_r&&typeof _r==='object')Object.assign(recortesPrecos,_r)}catch(e){}
-function gravarRecortes(){try{localStorage.setItem(KREC,JSON.stringify(recortesPrecos))}catch(e){}}
+try{var _r=JSON.parse(LS.getItem(KREC)||'{}');if(_r&&typeof _r==='object')Object.assign(recortesPrecos,_r)}catch(e){}
+function gravarRecortes(){try{LS.setItem(KREC,JSON.stringify(recortesPrecos))}catch(e){}}
 
 /* ---------- Frontal e Espelho (Preços por metro linear) ---------- */
 var FRONTAL_ESPELHO_PADRAO={frontal:0,espelho:0,guarnicao:0};
 var frontalEspelhoPrecos=Object.assign({},FRONTAL_ESPELHO_PADRAO);
-try{var _fe=JSON.parse(localStorage.getItem(KFRES)||'{}');if(_fe&&typeof _fe==='object')Object.assign(frontalEspelhoPrecos,_fe)}catch(e){}
-function gravarFrontalEspelho(){try{localStorage.setItem(KFRES,JSON.stringify(frontalEspelhoPrecos))}catch(e){}}
+try{var _fe=JSON.parse(LS.getItem(KFRES)||'{}');if(_fe&&typeof _fe==='object')Object.assign(frontalEspelhoPrecos,_fe)}catch(e){}
+function gravarFrontalEspelho(){try{LS.setItem(KFRES,JSON.stringify(frontalEspelhoPrecos))}catch(e){}}
 
 /* ---------- Colas (Estimativa por metro linear e Preço) ---------- */
 var COLAS_PADRAO=[
@@ -1039,14 +1039,14 @@ var COLAS_PADRAO=[
  {id:'silicone',nome:'Silicone Neutro',consumo:60,un:'ml',embNome:'Tubo 280ml',embQtd:280,preco:22}
 ];
 var colas=[];
-try{colas=JSON.parse(localStorage.getItem(KCOL)||'null')}catch(e){colas=null}
+try{colas=JSON.parse(LS.getItem(KCOL)||'null')}catch(e){colas=null}
 if(!Array.isArray(colas)||!colas.length)colas=JSON.parse(JSON.stringify(COLAS_PADRAO));
-function gravarColas(){try{localStorage.setItem(KCOL,JSON.stringify(colas))}catch(e){}}
+function gravarColas(){try{LS.setItem(KCOL,JSON.stringify(colas))}catch(e){}}
 
 /* ---------- Clientes ---------- */
 var clientes=[],cform={},cedit=null,cconf=null,cbusca='';
-try{var _k=JSON.parse(localStorage.getItem(KCLI)||'[]');if(Array.isArray(_k))clientes=_k}catch(e){}
-function gravarCli(){try{localStorage.setItem(KCLI,JSON.stringify(clientes));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
+try{var _k=JSON.parse(LS.getItem(KCLI)||'[]');if(Array.isArray(_k))clientes=_k}catch(e){}
+function gravarCli(){try{LS.setItem(KCLI,JSON.stringify(clientes));aviso=''}catch(e){aviso='Não foi possível salvar neste navegador.'}}
 
 /* Variáveis para configurações */
 var abaCfg='geral',bform={},bedit=null,bconf=null,colform={},coledit=null,colconf=null;
@@ -6143,7 +6143,7 @@ function abrirModalDelOrc(id){
  document.body.appendChild(d);
 }
 function render(){
- if(window.__dicas===undefined){try{window.__dicas=localStorage.getItem('marmoraria:dicas')==='1'}catch(x){window.__dicas=false}}
+ if(window.__dicas===undefined){try{window.__dicas=LS.getItem('marmoraria:dicas')==='1'}catch(x){window.__dicas=false}}
  app.classList.toggle('dicas',!!window.__dicas);
  if(usrControle()){
   if(!usrAtual()){renderNav();app.innerHTML=vLogin();window._lt=null;return}
@@ -6412,7 +6412,7 @@ function aplicarDados(r,modo){
   if(r.instalacao){Object.keys(r.instalacao).forEach(function(k){if(!instMap[k])instMap[k]=r.instalacao[k]})}
   if(r.finLancamentos){var mfl=mesclarPorId(finLanc,r.finLancamentos);finLanc=mfl.lista}
   if(r.finFuncionarios){var mff=mesclarPorId(finFunc,r.finFuncionarios);finFunc=mff.lista}
-  if(typeof r.dicas==='boolean'){window.__dicas=r.dicas;try{localStorage.setItem('marmoraria:dicas',r.dicas?'1':'0')}catch(x){}}
+  if(typeof r.dicas==='boolean'){window.__dicas=r.dicas;try{LS.setItem('marmoraria:dicas',r.dicas?'1':'0')}catch(x){}}
  }
  if(modo!=='mesclar'){if(r.comercial)comLista=r.comercial;if(r.visitas)visLista=r.visitas;if(r.contratos)conLista=r.contratos;if(r.projetos)projMap=r.projetos;if(r.producao)prodMap=r.producao;if(r.instalacao)instMap=r.instalacao;if(r.finLancamentos)finLanc=r.finLancamentos;if(r.finFuncionarios)finFunc=r.finFuncionarios}
  gravarCom();gravarVis();gravarCon();gravarProj();gravarProd();gravarInst();gravarFinL();gravarFunc();
@@ -6421,9 +6421,9 @@ function aplicarDados(r,modo){
  aplicarTema();
  return rel;
 }
-function guardarAnterior(){try{localStorage.setItem(KANT,JSON.stringify(coletarDados()));return true}catch(e){return false}}
+function guardarAnterior(){try{LS.setItem(KANT,JSON.stringify(coletarDados()));return true}catch(e){return false}}
 function statusBackup(){
- var u=null;try{u=localStorage.getItem(KULT)}catch(e){}
+ var u=null;try{u=LS.getItem(KULT)}catch(e){}
  var tem=lista.length||clientes.length||totalEst(est);
  if(!u)return{txt:tem?'Você ainda não exportou nenhum backup deste aparelho.':'Nenhum backup exportado ainda.',alerta:!!tem};
  var dias=Math.floor((Date.now()-new Date(u).getTime())/86400000);
@@ -6457,7 +6457,7 @@ function compartilharBackup(){
  if(!bkpPronto.arq){aviso='Este aparelho não aceita compartilhar o arquivo de backup. Use "Exportar Backup" e depois envie o arquivo baixado.';avisoSucesso='';render();return}
  var iso=bkpPronto.iso;
  navigator.share({files:[bkpPronto.arq],title:'Backup Marmoraria'}).then(function(){
-  try{localStorage.setItem(KULT,iso)}catch(e){}
+  try{LS.setItem(KULT,iso)}catch(e){}
   avisoSucesso='Backup compartilhado.';aviso='';bkpPronto=null;render();
  }).catch(function(e){
   if(e&&e.name==='AbortError')return;
@@ -6478,7 +6478,7 @@ function exportarBackup(){
  a.click();
  document.body.removeChild(a);
  setTimeout(function(){URL.revokeObjectURL(url)},1500);
- try{localStorage.setItem(KULT,dados.exportadoEm)}catch(e){}
+ try{LS.setItem(KULT,dados.exportadoEm)}catch(e){}
  avisoSucesso='Backup baixado: '+dados.resumo.orcamentos+' orçamento(s), '+dados.resumo.clientes+' cliente(s), '+dados.resumo.estoque+' item(ns) de estoque, '+dados.resumo.bordas+' borda(s) e '+dados.resumo.colas+' cola(s), além das configurações.';
  aviso='';
   render();
@@ -6532,15 +6532,15 @@ function importarBackup(arquivo,modo){
  };
  leitor.readAsText(arquivo);
 }
-function temAnterior(){try{return !!localStorage.getItem(KANT)}catch(e){return false}}
+function temAnterior(){try{return !!LS.getItem(KANT)}catch(e){return false}}
 function desfazerImportacao(){
- var raw=null;try{raw=localStorage.getItem(KANT)}catch(e){}
+ var raw=null;try{raw=LS.getItem(KANT)}catch(e){}
  if(!raw){aviso='Não há importação para desfazer.';avisoSucesso='';render();return}
  try{
   var d=JSON.parse(raw),r=lerDados(d);
   if(!window.confirm('Voltar aos dados que você tinha antes da última importação'+(d.exportadoEm?' (de '+dataHoraTxt(d.exportadoEm)+')':'')+'?'))return;
   aplicarDados(r,'substituir');
-  try{localStorage.removeItem(KANT)}catch(e){}
+  try{LS.removeItem(KANT)}catch(e){}
   rasc={cliente:'',itens:[]};
   avisoSucesso='Importação desfeita: os dados anteriores foram restaurados.';aviso='';
  }catch(err){aviso='Não foi possível desfazer: '+(err.message||err);avisoSucesso=''}
@@ -6754,7 +6754,7 @@ app.addEventListener('click',function(e){
   cotaOffsets={};
   try{window.scrollTo(0,0)}catch(x){}
  }
- else if(a==='dicastoggle'){window.__dicas=!window.__dicas;try{localStorage.setItem('marmoraria:dicas',window.__dicas?'1':'0')}catch(x){}}
+ else if(a==='dicastoggle'){window.__dicas=!window.__dicas;try{LS.setItem('marmoraria:dicas',window.__dicas?'1':'0')}catch(x){}}
  else if(a==='desenhotoggle'){
   desenhoCompacto=!desenhoCompacto;
  }
@@ -7107,7 +7107,7 @@ var KPLN='marmoraria:planocorte:v1';
 var PC_DEF={cc:3,cl:1.8,kerf:.004,aparo:.01,rot:true,ret:true,ori:'A',prio:'area',rp:'A',rc:'area',chProj:true,mats:{}};
 var pcSt={cfg:JSON.parse(JSON.stringify(PC_DEF)),planos:{},cortadas:{}};
 try{
- var _pcs=JSON.parse(localStorage.getItem(KPLN)||'null');
+ var _pcs=JSON.parse(LS.getItem(KPLN)||'null');
  if(_pcs&&typeof _pcs==='object'){
   var _cf=_pcs.cfg||{};
   ['cc','cl'].forEach(function(k){if(Number(_cf[k])>0.1&&Number(_cf[k])<20)pcSt.cfg[k]=Number(_cf[k])});
@@ -7124,7 +7124,7 @@ try{
 }catch(e){}
 try{Object.keys(pcSt.planos).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.planos[k]});Object.keys(pcSt.cortadas).forEach(function(k){if(k!=='avulso'&&!lista.some(function(o){return o.id===k}))delete pcSt.cortadas[k]})}catch(e){}
 var pcId=null,pcOrigem='inicio',pcRes=null,pcForm={mat:'',desc:'',c:'',l:'',q:'1',esp:''},pcMsg='';
-function gravarPlano(){try{localStorage.setItem(KPLN,JSON.stringify(pcSt))}catch(e){pcMsg='Não foi possível salvar o plano neste navegador.'}}
+function gravarPlano(){try{LS.setItem(KPLN,JSON.stringify(pcSt))}catch(e){pcMsg='Não foi possível salvar o plano neste navegador.'}}
 function pcMM(v){return Math.round((Number(v)||0)*1000+1e-6)}
 function pcPlano(){return pcId?(pcSt.planos[pcId]||null):null}
 function pcOrc(id){return lista.filter(function(o){return o.id===id})[0]||null}
@@ -8678,7 +8678,7 @@ document.addEventListener('click',function(e){
 });
 var usr={lista:[],rec:null};
 try{
- var _us=JSON.parse(localStorage.getItem(KUSR)||'null');
+ var _us=JSON.parse(LS.getItem(KUSR)||'null');
  if(_us&&Array.isArray(_us.lista)){
   usr.lista=_us.lista.filter(function(u){return u&&u.id&&u.login&&u.hash&&u.salt});
   usr.rec=_us.rec||null;
@@ -8723,7 +8723,7 @@ function usrRand(n,alf){
  for(i=0;i<n;i++)o+=a.charAt((b?b[i]:Math.floor(Math.random()*256))%a.length);
  return o;
 }
-function usrGravar(){try{localStorage.setItem(KUSR,JSON.stringify(usr))}catch(e){usrMsg='Não foi possível salvar os usuários neste navegador.'}}
+function usrGravar(){try{LS.setItem(KUSR,JSON.stringify(usr))}catch(e){usrMsg='Não foi possível salvar os usuários neste navegador.'}}
 function usrControle(){return usr.lista.length>0}
 function usrAtual(){
  if(!usr.lista.length)return null;
@@ -8946,13 +8946,13 @@ function vAdmin(){
  var BLOCK='.prop,.modal-dim-backdrop,.editor-desenho,.pc-imp-lista';
  var TAIL='#tot,.total,#add,[data-a="add"],[data-a="itemcancel"],.primario,.topo-ed,h1';
  var est={};
- try{est=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(x){est={}}
+ try{est=JSON.parse(LS.getItem(KEY)||'{}')||{}}catch(x){est={}}
  var obs=null;
  function guardar(k,f){
   if(f)est[k]=1;else delete est[k];
   var ks=Object.keys(est);
   if(ks.length>MAX){ks.slice(0,ks.length-MAX+100).forEach(function(x){delete est[x]})}
-  try{localStorage.setItem(KEY,JSON.stringify(est))}catch(x){}
+  try{LS.setItem(KEY,JSON.stringify(est))}catch(x){}
  }
  function cabDe(c){
   var k=c.children,i;
@@ -9064,7 +9064,7 @@ function vAdmin(){
 var KSYNC='marmoraria:sbsync:v1';
 var syncSt={sbUrl:'',sbKey:'',syncKey:'',ts:{},pend:{},lastOk:0,err:'',busy:false,novidade:false};
 try{
- var _sy=JSON.parse(localStorage.getItem(KSYNC)||'null');
+ var _sy=JSON.parse(LS.getItem(KSYNC)||'null');
  if(_sy&&typeof _sy==='object'){
   if(typeof _sy.sbUrl==='string')syncSt.sbUrl=_sy.sbUrl;
   if(typeof _sy.sbKey==='string')syncSt.sbKey=_sy.sbKey;
@@ -9380,6 +9380,90 @@ if(sbSyncAtivo())setTimeout(function(){sbPull(true,false)},200);
 numerarLista();
 syncClientesAvulsos();
 render();
+</script>
+<script>
+/* ===== Armazenamento em IndexedDB =====
+   LS imita o localStorage (getItem/setItem/removeItem), mas os dados ficam no IndexedDB.
+   Leitura: tudo é carregado para a memória antes do app iniciar, então getItem continua síncrono.
+   Gravação: atualiza a memória na hora e grava no IndexedDB logo em seguida (em lote).
+   Na primeira abertura copia os dados antigos do localStorage (que ficam intactos como cópia de segurança). */
+var LS=(function(){
+ var DBN='marmoraria_dados_v1',ST='kv',FLAG='marmoraria:migrado-idb',PFX='marmoraria:';
+ var mapa=Object.create(null),db=null,fila=Object.create(null),agendado=false,modoLocal=false,canal=null;
+ function erro(msg){
+  var b=document.getElementById('lsErro');
+  if(!b){b=document.createElement('div');b.id='lsErro';b.setAttribute('role','alert');
+   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:10000;background:#A12B2B;color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;font:14px system-ui,sans-serif;text-align:center';
+   b.onclick=function(){b.remove()};document.body.appendChild(b)}
+  b.textContent=msg+' (toque para fechar)';
+ }
+ function gravarFila(){
+  agendado=false;
+  var lote=fila;fila=Object.create(null);
+  var ks=Object.keys(lote);if(!ks.length)return;
+  if(modoLocal||!db){ks.forEach(function(k){try{lote[k]===null?localStorage.removeItem(k):localStorage.setItem(k,lote[k])}catch(e){erro('Não foi possível salvar: armazenamento cheio.')}});return}
+  try{
+   var tx=db.transaction(ST,'readwrite'),os=tx.objectStore(ST);
+   ks.forEach(function(k){lote[k]===null?os.delete(k):os.put(lote[k],k)});
+   tx.onerror=tx.onabort=function(){
+    ks.forEach(function(k){if(!(k in fila))fila[k]=lote[k]});
+    erro('Falha ao salvar os dados no aparelho. Faça um backup agora.');
+   };
+  }catch(e){erro('Falha ao salvar os dados no aparelho. Faça um backup agora.')}
+ }
+ function agendar(){if(!agendado){agendado=true;setTimeout(gravarFila,0)}}
+ function avisarAbas(k,v){try{if(canal)canal.postMessage({k:k,v:v})}catch(e){}}
+ var api={
+  getItem:function(k){k=String(k);return k in mapa?mapa[k]:null},
+  setItem:function(k,v){k=String(k);v=String(v);mapa[k]=v;fila[k]=v;agendar();avisarAbas(k,v)},
+  removeItem:function(k){k=String(k);delete mapa[k];fila[k]=null;agendar();avisarAbas(k,null)},
+  key:function(i){return Object.keys(mapa)[i]||null},
+  get length(){return Object.keys(mapa).length},
+  salvarAgora:gravarFila,
+  usandoIndexedDB:function(){return !!db&&!modoLocal}
+ };
+ function carregarLocal(){
+  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(PFX)===0&&k!=='marmoraria:sessao:v1')mapa[k]=localStorage.getItem(k)}
+ }
+ api.iniciar=function(pronto){
+  var feito=false;function fim(){if(feito)return;feito=true;pronto()}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+  try{canal=new BroadcastChannel('marmoraria-ls');canal.onmessage=function(e){var d=e.data||{};if(typeof d.k!=='string')return;if(d.v===null)delete mapa[d.k];else mapa[d.k]=d.v}}catch(e){}
+  function semIDB(){modoLocal=true;try{carregarLocal()}catch(e){}fim()}
+  try{
+   if(!window.indexedDB){semIDB();return}
+   var req=indexedDB.open(DBN,1);
+   req.onupgradeneeded=function(e){var d=e.target.result;if(!d.objectStoreNames.contains(ST))d.createObjectStore(ST)};
+   req.onerror=req.onblocked=function(){semIDB()};
+   req.onsuccess=function(e){
+    db=e.target.result;
+    db.onversionchange=function(){db.close()};
+    var tx=db.transaction(ST,'readonly'),os=tx.objectStore(ST),cur=os.openCursor();
+    cur.onsuccess=function(ev){var c=ev.target.result;if(c){mapa[c.key]=c.value;c.continue()}};
+    tx.oncomplete=function(){
+     var migrado=mapa[FLAG]==='1';
+     if(!migrado){
+      try{carregarLocal()}catch(e){}
+      mapa[FLAG]='1';
+      Object.keys(mapa).forEach(function(k){fila[k]=mapa[k]});
+      gravarFila();
+     }
+     fim();
+    };
+    tx.onerror=function(){db=null;semIDB()};
+   };
+  }catch(e){semIDB()}
+  setTimeout(function(){if(!feito){db=null;semIDB()}},8000);
+ };
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')gravarFila()});
+ window.addEventListener('pagehide',gravarFila);
+ return api;
+})();
+LS.iniciar(function(){
+ var s=document.createElement('script');
+ s.textContent=document.getElementById('appMain').textContent;
+ document.body.appendChild(s);
+});
 </script>
 <div id="pwaBarra" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;gap:8px;align-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)">
 <span id="pwaTxt">Instalar o app neste aparelho?</span>
