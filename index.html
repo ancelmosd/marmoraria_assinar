@@ -9399,6 +9399,29 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 setInterval(function(){if(document.visibilityState==='visible'&&sbSyncAtivo())sbPull(false,false)},25000);
 if(sbSyncAtivo())setTimeout(function(){sbPull(true,false)},200);
 
+
+/* ===== Nome dos PDFs =====
+   "Salvar como PDF" usa o título da página como nome do arquivo.
+   Antes de imprimir: "<Marmoraria> - <Documento> - dd-mm-aaaa 23h33"; depois volta ao título normal. */
+function pdfDocNome(){
+ var bc=document.body.classList;
+ if(bc.contains('pc-im-etq'))return 'Etiquetas';
+ if(bc.contains('pc-im-lista'))return 'Lista de Peças';
+ if(tela==='plano')return 'Plano de Corte';
+ return ({proposta:'Proposta',contratos:'Contrato',recibo:'Recibo',desenho:'Desenho Técnico',verdes:'Desenho Técnico',
+  projetos:'Ficha do Projeto',instalacao:'Checklist de Instalação',producao:'Ordem de Produção',fin:'Financeiro',financeiro:'Financeiro',
+  novo:'Orçamento',lista:'Orçamentos',estoque:'Estoque',clientes:'Clientes',visitas:'Visita Técnica',comercial:'Comercial',config:'Configurações'})[tela]||'Documento';
+}
+function pdfLimpar(x){return String(x||'').replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim()}
+var pdfTituloOrig=null;
+window.addEventListener('beforeprint',function(){
+ if(pdfTituloOrig===null)pdfTituloOrig=document.title;
+ var n=new Date(),p=function(v){return (v<10?'0':'')+v};
+ var quando=p(n.getDate())+'-'+p(n.getMonth()+1)+'-'+n.getFullYear()+' '+p(n.getHours())+'h'+p(n.getMinutes());
+ document.title=[pdfLimpar(cfg.emp)||'Marmoraria',pdfDocNome(),quando].join(' - ');
+});
+window.addEventListener('afterprint',function(){if(pdfTituloOrig!==null){document.title=pdfTituloOrig;pdfTituloOrig=null}});
+
 numerarLista();
 syncClientesAvulsos();
 render();
