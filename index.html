@@ -9402,7 +9402,7 @@ if(sbSyncAtivo())setTimeout(function(){sbPull(true,false)},200);
 
 /* ===== Nome dos PDFs =====
    "Salvar como PDF" usa o título da página como nome do arquivo.
-   Antes de imprimir: "<Marmoraria> - <Documento> - dd-mm-aaaa 23h33"; depois volta ao título normal. */
+   Antes de imprimir: "<Marmoraria> - <Documento> - <Cliente> - dd-mm-aaaa 23h33" (sem cliente, essa parte some); depois volta ao título normal. */
 function pdfDocNome(){
  var bc=document.body.classList;
  if(bc.contains('pc-im-etq'))return 'Etiquetas';
@@ -9412,13 +9412,32 @@ function pdfDocNome(){
   projetos:'Ficha do Projeto',instalacao:'Checklist de Instalação',producao:'Ordem de Produção',fin:'Financeiro',financeiro:'Financeiro',
   novo:'Orçamento',lista:'Orçamentos',estoque:'Estoque',clientes:'Clientes',visitas:'Visita Técnica',comercial:'Comercial',config:'Configurações'})[tela]||'Documento';
 }
+/* cliente do documento que está na tela (vazio se não houver) */
+function pdfCliente(){
+ try{
+  var acha=function(id){return id?(lista.filter(function(o){return o.id===id})[0]||null):null},o=null;
+  if(tela==='proposta')o=propOrc();
+  else if(tela==='contratos'){var c=conVerId?conLista.filter(function(x){return x.id===conVerId})[0]:conEd;if(c)return c.cliente||(conOrc(c)||{}).cliente||''}
+  else if(tela==='recibo'){var r=recDados();return r?r.cliente:''}
+  else if(tela==='verdes'){var vd=verDes||{};o=vd.src==='rasc'?rasc:acha(vd.id)}
+  else if(tela==='desenho'||tela==='novo')o=rasc;
+  else if(tela==='projetos')o=acha(projId);
+  else if(tela==='instalacao')o=acha(instId);
+  else if(tela==='producao')o=acha(prodId);
+  else if(tela==='plano')o=acha(pcId);
+  else if(tela==='fin')o=acha(finId);
+  else if(tela==='visitas'&&visEd)return visEd.cliente||'';
+  return o&&o.cliente?o.cliente:'';
+ }catch(e){return ''}
+}
 function pdfLimpar(x){return String(x||'').replace(/[\\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim()}
 var pdfTituloOrig=null;
 window.addEventListener('beforeprint',function(){
  if(pdfTituloOrig===null)pdfTituloOrig=document.title;
  var n=new Date(),p=function(v){return (v<10?'0':'')+v};
  var quando=p(n.getDate())+'-'+p(n.getMonth()+1)+'-'+n.getFullYear()+' '+p(n.getHours())+'h'+p(n.getMinutes());
- document.title=[pdfLimpar(cfg.emp)||'Marmoraria',pdfDocNome(),quando].join(' - ');
+ var cli=pdfLimpar(pdfCliente());
+ document.title=[pdfLimpar(cfg.emp)||'Marmoraria',pdfDocNome()].concat(cli?[cli]:[]).concat([quando]).join(' - ');
 });
 window.addEventListener('afterprint',function(){if(pdfTituloOrig!==null){document.title=pdfTituloOrig;pdfTituloOrig=null}});
 
