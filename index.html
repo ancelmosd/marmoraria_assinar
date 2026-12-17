@@ -3521,6 +3521,62 @@ function imGaleria(){
  mediaSalvar(id,url);
  imToast('Cópia com medidas adicionada às fotos da visita.');
 }
+/* ---------- MeasureLens (módulo de medição em foto, aberto dentro da visita técnica) ---------- */
+var ML_URL_PADRAO='https://ancelmosd.github.io/MeasureLens-Pro/',ML_S=null;
+function mlAbrir(){
+ if(!visEd||ML_S)return;
+ try{visCapturarCroqui()}catch(e){}
+ var nome=String(visEd.cliente||'').trim();
+ if(!nome){aviso='Informe o nome do cliente da visita antes de abrir o MeasureLens.';render();return}
+ var base='';try{base=localStorage.getItem('marmoraria:ml_url')||''}catch(e){}
+ if(!base){
+  base=String(prompt('Endereço do MeasureLens (https://...)',ML_URL_PADRAO)||'').trim();
+  if(!base)return;
+  if(!/^https:\/\//i.test(base)){alert('Use um endereço que comece com https://');return}
+  try{localStorage.setItem('marmoraria:ml_url',base)}catch(e){}
+ }
+ var origem;try{origem=new URL(base).origin}catch(e){alert('Endereço inválido.');return}
+ var ov=document.createElement('div');ov.id='ml-ov';
+ ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b0f14;display:flex;flex-direction:column';
+ ov.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1f5c4d;color:#fff;font-size:14px"><strong style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📐 MeasureLens · '+esc(nome)+'</strong><button type="button" id="ml-end" style="background:#fff;color:#1f5c4d;border:0;border-radius:8px;padding:6px 10px;font-size:13px">Endereço</button><button type="button" id="ml-x" style="background:#fff;color:#1f5c4d;border:0;border-radius:8px;padding:6px 12px;font-weight:700">Fechar</button></div>'
+  +'<div style="background:#14202b;color:#cfe3ff;font-size:12px;padding:4px 10px">Meça a foto e toque em 📤 no topo do editor para enviar à visita.</div>'
+  +'<iframe id="ml-fr" style="flex:1;width:100%;border:0;background:#000" allow="camera; fullscreen; clipboard-write"></iframe>';
+ document.body.appendChild(ov);document.body.style.overflow='hidden';
+ var fr=document.getElementById('ml-fr');
+ ML_S={origem:origem,fr:fr,ov:ov,fn:null};
+ ML_S.fn=function(e){mlMsg(e)};window.addEventListener('message',ML_S.fn);
+ document.getElementById('ml-x').onclick=mlFechar;
+ document.getElementById('ml-end').onclick=function(){var n=String(prompt('Endereço do MeasureLens (https://...)',base)||'').trim();if(!n)return;if(!/^https:\/\//i.test(n)){alert('Use um endereço que comece com https://');return}try{localStorage.setItem('marmoraria:ml_url',n)}catch(e){}mlFechar();alert('Endereço salvo. Toque em MeasureLens para abrir de novo.')};
+ fr.src=base+(base.indexOf('?')<0?'?':'&')+'embed=1';
+}
+function mlFechar(){
+ var S=ML_S;if(!S)return;
+ window.removeEventListener('message',S.fn);
+ if(S.ov&&S.ov.parentNode)S.ov.parentNode.removeChild(S.ov);
+ document.body.style.overflow='';ML_S=null;render();
+}
+function mlMsg(e){
+ var S=ML_S;if(!S||e.origin!==S.origem||e.source!==S.fr.contentWindow)return;
+ var d=e.data;if(!d||d.ml!==1||!visEd)return;
+ if(d.type==='ready'){S.fr.contentWindow.postMessage({ml:1,type:'init',cliente:{id:visEd.clienteId||'',nome:visEd.cliente||''}},S.origem);return}
+ if(d.type!=='projeto'||!d.projeto)return;
+ var p=d.projeto,url=p.imagem;
+ if(typeof url!=='string'||url.indexOf('data:image/')!==0||url.length>12000000)return;
+ var pid=String(p.id||''),fotos=(visEd.fotos=visEd.fotos||[]),meds=(visEd.medidas=visEd.medidas||[]);
+ var lista=(Array.isArray(p.medidas)?p.medidas:[]).slice(0,200).map(function(x){return{rotulo:String(x.rotulo||'').slice(0,60),valor:String(x.valor||'').slice(0,40)}});
+ var ft=pid?fotos.filter(function(x){return x.mlpid===pid})[0]:null,id;
+ if(ft){id=ft.id;ft.leg='MeasureLens · '+String(p.nome||'foto')}
+ else{id='ft_'+newId();ft={id:id,leg:'MeasureLens · '+String(p.nome||'foto')};if(pid)ft.mlpid=pid;fotos.push(ft)}
+ mediaSalvar(id,url);
+ var obs=lista.map(function(x){return(x.rotulo?x.rotulo+': ':'')+x.valor}).join(' · ');
+ var md=pid?meds.filter(function(x){return x.mlpid===pid})[0]:null;
+ if(md){md.amb=String(p.nome||md.amb||'');md.obs=obs}
+ else{md={amb:String(p.nome||'Medidas da foto'),c:'',l:'',a:'',obs:obs};if(pid)md.mlpid=pid;meds.push(md)}
+ avisoSucesso='Foto com medidas do MeasureLens adicionada. Toque em “Salvar visita técnica” para concluir.';
+ var t=document.createElement('div');t.textContent='✔ Enviado à visita técnica';
+ t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:#1f6f54;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:10000';
+ document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},2200);
+}
 function imToast(t){
  var ov=document.getElementById('im-ov');if(!ov)return;
  var d=document.createElement('div');d.textContent=t;
@@ -3584,7 +3640,8 @@ function vVisitaEd(){
 
  h+='<section class="vis-sec"><h2>Fotos da obra ('+fotos.length+')</h2>'
   +'<input type="file" id="visFotosInp" accept="image/*" multiple style="display:none">'
-  +'<button type="button" class="sec" data-a="vis_fotoadd">📷 Adicionar foto(s)</button>';
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sec" style="flex:1;min-width:150px" data-a="vis_fotoadd">📷 Adicionar foto(s)</button>'
+  +'<button type="button" class="sec" style="flex:1;min-width:150px" data-a="vis_ml">📐 MeasureLens</button></div>';
  if(fotos.length){
   h+='<div class="vis-fotos">';
   fotos.forEach(function(ft,i){
@@ -3789,6 +3846,7 @@ function comVisClick(a,b){
   if(cvl){var cx=cvl.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,cvl.width,cvl.height);visCroquiDirty=true}
   return false;
  }
+ if(a==='vis_ml'){mlAbrir();return false}
  if(a==='vis_fotoadd'){var inp=document.getElementById('visFotosInp');if(inp)inp.click();return false}
  if(a==='vis_fotodel'&&visEd){
   visCapturarCroqui();var rm=visEd.fotos.splice(Number(b.dataset.i),1)[0];if(rm)mediaApagar(rm.id);return;
