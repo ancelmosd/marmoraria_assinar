@@ -1074,16 +1074,38 @@ function custoPedraItem(i){
  }
  return ar*c2*q;
 }
+/* Itens avulsos: lançados direto no orçamento, fora das bancadas */
+function extList(o){
+ var L=[];((o&&o.extras)||[]).forEach(function(c){var nm=String(c.nome||'').trim(),q=numBR(c.qtd),p=numBR(c.preco);if(!(q>0)||!(nm||p>0))return;L.push({estId:c.estId||'',nome:nm||'Item',desc:String(c.desc||'').trim(),qtd:q,preco:p,total:Math.round(q*p*100)/100})});
+ return L;
+}
+function extTotal(o){return extList(o).reduce(function(a,c){return a+c.total},0)}
+function vExtras(){
+ var est0=est.compl||[];
+ return '<h2>Itens avulsos (fora das bancadas)</h2><div class="caixa-info">'
+  +(rasc.extras||[]).map(function(c,i){
+    return '<div style="border-bottom:1px solid var(--line);padding:6px 0 8px">'
+     +'<label class="cheio">Item'+(c.estId?' <small class="nota">(do estoque)</small>':'')+'<input data-ex="'+i+'.nome" value="'+esc(c.nome)+'" placeholder="Ex.: Cuba inox, instalação, frete"></label>'
+     +'<label class="cheio">Descrição (opcional)<input data-ex="'+i+'.desc" value="'+esc(c.desc||'')+'"></label>'
+     +'<div class="grade"><label>Quantidade<input inputmode="decimal" data-ex="'+i+'.qtd" value="'+esc(c.qtd)+'"></label>'
+     +'<label>Preço unitário (R$)<input inputmode="decimal" data-ex="'+i+'.preco" value="'+esc(c.preco)+'" placeholder="0,00"></label></div>'
+     +'<button type="button" class="link" data-a="extrem" data-i="'+i+'">Remover</button></div>';
+   }).join('')
+  +(est0.length?'<label>Adicionar do estoque<select data-g="extsel"><option value="">Selecione um produto...</option>'+est0.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.nome)+' – '+brl(venda(p))+'</option>'}).join('')+'</select></label>':'')
+  +'<button type="button" class="sec" data-a="extadd">+ Adicionar item avulso</button>'
+  +'<p class="nota">Cada um aparece na proposta como um item próprio, com o preço.</p></div>';
+}
 function resumoOrc(o){
  var T=0,A=0,P=0,PC=0,I=0,M=0,C=0;
  (o.itens||[]).forEach(function(i){
   var q=qd(i),tot=Number(i.total)||0,ped=i.precoPedra!=null?(Number(i.precoPedra)||0):(Number(i.area)||0)*(Number(i.preco)||0),cola=Number(i.precoCola)||0,cmp=Number(i.precoCompl)||0;
   T+=totQ(i);A+=areaQ(i);P+=ped*q;PC+=custoPedraItem(i);I+=cola*q;C+=cmp*q;M+=Math.max(tot-ped-cola-cmp,0)*q;
  });
+ var EX=extTotal(o);T+=EX;
  var pm=numBR(o.montagem),mont=A*pm,ent=numBR(o.taxaEntrega),sub=T+mont+ent,d=numBR(o.desconto),pct=o.descTipo==='%';
  var mg=numBR(o.margem),marg=sub*mg/100,bruto=sub+marg;
  var desc=pct?bruto*Math.min(d,100)/100:Math.min(d,bruto);
- return{material:T,pedra:P,pedraCusto:PC,insumos:I,complementares:C,maoObra:M,area:A,precoM2:pm,montagem:mont,entrega:ent,subtotal:sub,desconto:desc,descPct:pct?Math.min(d,100):0,margem:marg,margemPct:mg,descPctEf:bruto>0?desc/bruto*100:0,fm:1+mg/100,total:Math.max(bruto-desc,0),lucro:Math.max(bruto-desc,0)-sub};
+ return{extras:EX,material:T,pedra:P,pedraCusto:PC,insumos:I,complementares:C,maoObra:M,area:A,precoM2:pm,montagem:mont,entrega:ent,subtotal:sub,desconto:desc,descPct:pct?Math.min(d,100):0,margem:marg,margemPct:mg,descPctEf:bruto>0?desc/bruto*100:0,fm:1+mg/100,total:Math.max(bruto-desc,0),lucro:Math.max(bruto-desc,0)-sub};
 }
 /* Condições de pagamento: à vista, sinal (restante à vista ou parcelado) ou somente parcelado */
 function pgData(iso,k){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';var y=+m[1],mo=+m[2]-1+k,d=+m[3];y+=Math.floor(mo/12);mo=((mo%12)+12)%12;var u=new Date(y,mo+1,0).getDate(),dd=Math.min(d,u);return ('0'+dd).slice(-2)+'/'+('0'+(mo+1)).slice(-2)+'/'+y}
@@ -1629,7 +1651,7 @@ function calc(){
  }
  var pratInfo=(prat&&m.__prat)?{on:1,rf:m.__prat.rf,rl:m.__prat.rl,rt:m.__prat.rt,z:m.__prat.z,lados:JSON.parse(JSON.stringify(m.__prat.lados||{})),precoM2:pratPmCfg,precoModo:pratModo,precoUnit:precoPratUnit,preco:precoPrat,area:areaPrat,rects:prat.rects.map(function(rc){return{leg:rc.leg,nome:rc.nome,len:rc.len,dep:rc.dep}})}:null;
  var precoCompl=0,complList=[];
- (Array.isArray(f.compls)?f.compls:[]).forEach(function(c){var nm=String(c&&c.nome||'').trim(),q=numBR(c&&c.qtd),p=numBR(c&&c.preco);if(!(q>0))return;var v=Math.round(q*p*100)/100;precoCompl+=v;complList.push({estId:(c&&c.estId)||'',nome:nm||'Produto complementar',qtd:q,preco:p,total:v})});
+ (Array.isArray(f.compls)?f.compls:[]).forEach(function(c){var nm=String(c&&c.nome||'').trim(),q=numBR(c&&c.qtd),p=numBR(c&&c.preco);if(!(q>0))return;var v=Math.round(q*p*100)/100;precoCompl+=v;complList.push({estId:(c&&c.estId)||'',nome:nm||'Produto complementar',qtd:q,preco:p,total:v,mostrar:!!c.mostrar})});
  var total=precoPedra+precoBorda+precoEspelho+precoFrontal+precoGuarnicao+precoRec+precoCola+precoCompl+(pratModo==='adicional'?precoPrat:0);
  return{
   bordaLados:bLados,ladosFE:g.edges?{fro:g.edges.filter(function(e){return e.papel==='fro'}).map(function(e){return e.nome}),esp:g.edges.filter(function(e){return e.papel==='esp'}).map(function(e){return e.nome})}:null,wetInfo:awInfo(wet,wet?((TIPOS[tipo].campos.filter(function(q){return q[0]===wet.leg.toLowerCase()})[0]||[])[1]||''):''),pratInfo:pratInfo,areaPrat:areaPrat,precoPrat:precoPrat,tp:tp,tr:tr,es:es,fr:fr,areaPiso:areaPiso,areaCuba:areaCuba,precoMeia:precoMeia,precoRecInt:precoRecInt,linMeia:g.linMeia||0,linRecInt:g.linRecInt||0,solDet:solDet,linPiso:linPiso,linPisoCol:linPisoCol,area:area,precoPedra:precoPedra,
@@ -3962,9 +3984,10 @@ function conTextoWhats(c,o){
  L.push('Contratante: '+(c.cliNome||''));
  if(c.cliDoc)L.push('CPF/CNPJ: '+c.cliDoc);
  if(c.cliEnd)L.push('Obra: '+c.cliEnd);
- if(o&&o.itens&&o.itens.length){
+ if(o&&((o.itens||[]).length||extList(o).length)){
   L.push('');L.push('*Objeto:*');
   o.itens.forEach(function(it,i){L.push((i+1)+'. '+(qd(it)>1?qd(it)+' × ':'')+TIPOS[it.tipo].nome+(it.material?' – '+it.material:''))});
+  extList(o).forEach(function(x,j){L.push((o.itens.length+j+1)+'. '+fmtNum(x.qtd)+' × '+x.nome)});
  }
  L.push('');L.push('*Valor:* '+val);
  if(c.pagamento)L.push('*Pagamento:* '+c.pagamento);
@@ -4000,13 +4023,16 @@ function vContratoDoc(c){
   +(c.cliEnd?'<b>Local da obra:</b><span>'+esc(c.cliEnd)+'</span>':'')
   +'<b>CONTRATADA:</b><span>'+esc(cfg.emp||'Marmoraria')+(cfg.cnpj?' · CNPJ: '+esc(cfg.cnpj):'')+'</span></div>'
   +'<div class="cp">2. Objeto (Itens contratados)</div>';
- if(o&&o.itens&&o.itens.length){
-  o.itens.forEach(function(it,i){
-   var d=propDesc(it);
+ if(o&&((o.itens||[]).length||extList(o).length)){
+  (o.itens||[]).forEach(function(it,i){
+   var d=propDesc(it,fm);
    h+='<div class="bloco"><div class="bloco-t"><strong>'+(i+1)+'. '+(qd(it)>1?qd(it)+' × ':'')+esc(TIPOS[it.tipo].nome)+(it.material?' · '+esc(it.material):'')+'</strong><span class="valor">'+brl(totQ(it)*fm)+'</span></div>'
     +'<div class="sub">'+esc(propSub(it,fm))+'</div>'
     +(d.length?'<ul>'+d.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')
     +(String(it.detalhes||'').trim()?'<div class="det-it">'+esc(String(it.detalhes).trim()).replace(/\n/g,'<br>')+'</div>':'')+'</div>';
+  });
+  extList(o).forEach(function(x,j){
+   h+='<div class="bloco"><div class="bloco-t"><strong>'+((o.itens||[]).length+j+1)+'. '+esc(x.nome)+'</strong><span class="valor">'+brl(x.total*fm)+'</span></div><div class="sub">'+esc(fmtNum(x.qtd)+' × '+brl(x.preco*fm))+'</div>'+(x.desc?'<div class="det-it">'+esc(x.desc)+'</div>':'')+'</div>';
   });
  }else{
   h+='<div class="info-t">'+esc(c.projeto||'Serviços de marmoraria conforme orçamento aprovado.')+'</div>';
@@ -4428,6 +4454,10 @@ function prodInstClick(a,b){
    var pc=c.estId?(est.compl||[]).filter(function(x){return x.id===c.estId})[0]:null,q=(Number(c.qtd)||0)*qd(it);
    if(pc&&q>0){pc.qtd=Math.max(0,Number((nv(pc.qtd)-q).toFixed(3)));compB++;nomes.push(pc.nome+' (-'+fmtNum(q)+')')}
   })});
+  extList(oo3).forEach(function(c){
+   var pc=c.estId?(est.compl||[]).filter(function(x){return x.id===c.estId})[0]:null;
+   if(pc){pc.qtd=Math.max(0,Number((nv(pc.qtd)-c.qtd).toFixed(3)));compB++;nomes.push(pc.nome+' (-'+fmtNum(c.qtd)+')')}
+  });
   if(!baixou&&!compB){aviso='Nenhum material do orçamento corresponde exatamente ao cadastrado no Estoque (nome e espessura).';return}
   gravarEst();prodSet(oo3.id,{baixaEst:true,baixaM2:baixou});
   avisoSucesso='Estoque atualizado: '+nomes.join(', ');return;
@@ -4896,7 +4926,7 @@ function fDeItem(it){
     borda:it.borda||'',bordaInf:it.bordaInf||it.borda||'',bordaSup:it.bordaSup||it.borda||'',cantos:it.cantos||it.borda||'',
     colaid:it.colaid||'',
     colasLados:JSON.parse(JSON.stringify(it.colasLados||[])),
-    compls:(it.compls||[]).map(function(c){return{estId:c.estId||'',nome:c.nome||'',qtd:String(c.qtd!=null?c.qtd:'1').replace('.',','),preco:Number(c.preco||0).toFixed(2).replace('.',',')}}),
+    compls:(it.compls||[]).map(function(c){return{estId:c.estId||'',nome:c.nome||'',qtd:String(c.qtd!=null?c.qtd:'1').replace('.',','),preco:Number(c.preco||0).toFixed(2).replace('.',','),mostrar:!!c.mostrar}}),
     cima:it.cima||'',uAB:it.uAB||(it.cima==='L'?'A':'B'),uBC:it.uBC||(it.cima==='L'?'C':'B'),
     lados:it.lados?JSON.parse(JSON.stringify(it.lados)):null,
     piso:it.piso?JSON.parse(JSON.stringify(it.piso)):null,
@@ -4941,14 +4971,16 @@ function propValidade(){var d=parseInt(cfg.val,10);if(!(d>0))return null;return{
 function propTotais(o){var r=resumoOrc(o);return{total:r.total,area:r.area}}
 function propResumoLinhas(o){
  var r=resumoOrc(o);if(!(r.montagem>0||r.entrega>0||r.desconto>0))return[];
- var L=[['Material (bancadas)',brl(r.material*r.fm)]];
+ var L=[['Material (bancadas)',brl((r.material-r.extras)*r.fm)]];
+ if(r.extras>0)L.push(['Itens avulsos',brl(r.extras*r.fm)]);
  if(r.montagem>0)L.push(['Montagem',brl(r.montagem*r.fm)]);
  if(r.entrega>0)L.push(['Entrega',brl(r.entrega*r.fm)]);
  if(r.desconto>0)L.push(['Desconto ('+fmtNum(r.descPctEf)+'%)','− '+brl(r.desconto),1]);
  return L;
 }
 /* Descrição para o cliente: sem custos internos */
-function propDesc(o){
+function propDesc(o,fm){
+ fm=fm||1;
  var p=[],r=o.rec||{},m=o.medidas||{},u=' '+UN().nome,T=TIPOS[o.tipo]||{};
  var bs=o.bordaSup||o.borda,bi=o.bordaInf||o.borda;
  if(o.tipo==='soleira'&&o.solDet&&o.solDet.length)p.push('Borda: '+o.solDet.map(function(d){return d.rot.toLowerCase()+' '+d.nome}).join(', '));
@@ -4977,7 +5009,7 @@ function propDesc(o){
   if(k==='cuba'&&o.tipo==='pia'&&o.piaOpc&&o.piaOpc.cuba)return;
   p.push(rn[k]);
  });
- (o.compls||[]).forEach(function(c){p.push('Produto complementar: '+c.nome+' ('+fmtNum(c.qtd)+' un.)')});
+ (o.compls||[]).forEach(function(c){p.push('Produto complementar: '+c.nome+' ('+fmtNum(c.qtd)+' un.)'+(c.mostrar?' — '+brl(c.total*fm)+(qd(o)>1?' por peça':'')+', já incluso no valor':''))});
  return p;
 }
 function propSub(o,fm){fm=fm||1;var s=[],q=qd(o);if(q>1)s.push(q+' peças iguais');if(o.espessura>0)s.push('Espessura '+fmtU(o.espessura)+' '+UN().nome);if(q>1)s.push(q+' × '+brl(o.total*fm));return s.join(' · ')}
@@ -4999,9 +5031,14 @@ function propTexto(o){
   L.push('');
   L.push('*'+(i+1)+'. '+(qd(it)>1?qd(it)+' × ':'')+TIPOS[it.tipo].nome+'*'+(it.material?' – '+it.material:''));
   L.push(propSub(it,fm));
-  propDesc(it).forEach(function(d){L.push('• '+d)});
+  propDesc(it,fm).forEach(function(d){L.push('• '+d)});
   if(String(it.detalhes||'').trim())L.push(String(it.detalhes).trim());
   L.push('Valor: '+brl(totQ(it)*fm)+(qd(it)>1?' ('+qd(it)+' × '+brl(it.total*fm)+')':''));
+ });
+ extList(o).forEach(function(x,j){
+  L.push('');L.push('*'+((o.itens||[]).length+j+1)+'. '+x.nome+'*');
+  if(x.desc)L.push(x.desc);
+  L.push('Valor: '+brl(x.total*fm)+' ('+fmtNum(x.qtd)+' × '+brl(x.preco*fm)+')');
  });
  L.push('');
  var rl=propResumoLinhas(o);
@@ -5270,12 +5307,16 @@ function vProposta(){
   +'<section class="prop" id="prop">'
   +propCab(o,c,hoje);
  itens.forEach(function(it,i){
-  var d=propDesc(it);
+  var d=propDesc(it,fm);
   h+='<div class="bloco"><div class="bloco-t"><strong>'+(i+1)+'. '+(qd(it)>1?qd(it)+' × ':'')+esc(TIPOS[it.tipo].nome)+(it.material?' · '+esc(it.material):'')+'</strong><span class="valor">'+brl(totQ(it)*fm)+'</span></div>'
    +'<div class="sub">'+esc(propSub(it,fm))+'</div>'
    +'<div class="iso">'+propSvg(it)+'</div>'
    +(d.length?'<ul>'+d.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')
    +(String(it.detalhes||'').trim()?'<div class="det-it">'+esc(String(it.detalhes).trim()).replace(/\n/g,'<br>')+'</div>':'')+'</div>';
+ });
+ extList(o).forEach(function(x,j){
+  h+='<div class="bloco"><div class="bloco-t"><strong>'+(itens.length+j+1)+'. '+esc(x.nome)+'</strong><span class="valor">'+brl(x.total*fm)+'</span></div>'
+   +'<div class="sub">'+esc(fmtNum(x.qtd)+' × '+brl(x.preco*fm))+'</div>'+(x.desc?'<div class="det-it">'+esc(x.desc)+'</div>':'')+'</div>';
  });
  var rl2=propResumoLinhas(o);
  if(rl2.length)h+=rl2.map(function(x){return '<div class="res'+(x[2]?' menos':'')+'"><span>'+esc(x[0])+'</span><span>'+esc(x[1])+'</span></div>'}).join('')+'<div class="res-sep"></div>';
@@ -5496,7 +5537,7 @@ function finPagos(o,hoje){
  return h;
 }
 function finPedido(o,R){
- var its=(o.itens||[]).map(function(i){return '<li>'+(qd(i)>1?qd(i)+' × ':'')+esc(TIPOS[i.tipo]?TIPOS[i.tipo].nome:'Bancada')+(i.material?' · '+esc(i.material):'')+' — '+fmtNum(areaQ(i))+' m²</li>'}).join('');
+ var its=(o.itens||[]).map(function(i){return '<li>'+(qd(i)>1?qd(i)+' × ':'')+esc(TIPOS[i.tipo]?TIPOS[i.tipo].nome:'Bancada')+(i.material?' · '+esc(i.material):'')+' — '+fmtNum(areaQ(i))+' m²</li>'}).join('')+extList(o).map(function(x){return '<li>'+fmtNum(x.qtd)+' × '+esc(x.nome)+'</li>'}).join('');
  if(!o.pedido)return '<section class="resumo"><h2>Orçamento ainda não aprovado</h2><p class="nota">Quando o cliente aprovar, transforme este orçamento em pedido. O status passa para Aprovado.</p>'
   +'<ul class="fin-ul">'+its+'</ul><div class="rs-l"><span>Total</span><strong>'+brl(R.total)+'</strong></div>'
   +'<button type="button" class="primario" data-a="finpedir">Converter em pedido</button></section>';
@@ -5543,11 +5584,12 @@ function vFin(){
 }
 function vResumo(){
  var pct=rasc.descTipo==='%';
- return '<section class="resumo" aria-label="Resumo final"><h2>Resumo final</h2>'
+ return vExtras()+'<section class="resumo" aria-label="Resumo final"><h2>Resumo final</h2>'
   +'<div class="rs-l"><span>Pedra</span><strong id="rsPed">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Pedra Custo</span><strong id="rsPedCusto">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Insumos</span><strong id="rsIns">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Produtos complementares</span><strong id="rsCompl">R$ 0,00</strong></div>'
+  +'<div class="rs-l"><span>Itens avulsos</span><strong id="rsExt">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Mão de obra (fabricação)</span><strong id="rsMO">R$ 0,00</strong></div>'
   +'<small class="nota">Pedra: m² × preço de venda. Pedra Custo: m² × custo do material. Insumos: cola. Fabricação: bordas, espelho, frontal, guarnição e recortes.</small>'
   +'<hr class="rs-sep">'
@@ -5698,6 +5740,7 @@ function vNovo(){
       +'<label class="cheio">Produto'+(c.estId?' <small class="nota">(do estoque)</small>':'')+'<input data-cmp="'+i+'.nome" value="'+esc(c.nome)+'" placeholder="Ex.: Silicone, sifão, ferragem"></label>'
       +'<div class="grade"><label>Quantidade<input inputmode="decimal" data-cmp="'+i+'.qtd" value="'+esc(c.qtd)+'"></label>'
       +'<label>Preço unitário (R$)<input inputmode="decimal" data-cmp="'+i+'.preco" value="'+esc(c.preco)+'" placeholder="0,00"></label></div>'
+      +'<button type="button" class="sec" data-a="complver" data-i="'+i+'" aria-pressed="'+(!!c.mostrar)+'">'+(c.mostrar?'☑':'☐')+' Mostrar preço na proposta</button>'
       +'<button type="button" class="link" data-a="complrem" data-i="'+i+'">Remover</button></div>';
     }).join('')
    +(cpEst.length?'<label>Adicionar do estoque<select data-g="complsel"><option value="">Selecione um produto...</option>'+cpEst.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.nome)+' – '+brl(venda(p))+(nv(p.qtd)>0?' · em estoque: '+fmtNum(nv(p.qtd)):'')+'</option>'}).join('')+'</select></label>':'')
@@ -6377,6 +6420,7 @@ function atualizar(){
   if($i('rsPedCusto'))$i('rsPedCusto').textContent=brl(RS.pedraCusto);
   if($i('rsIns'))$i('rsIns').textContent=brl(RS.insumos);
   if($i('rsCompl'))$i('rsCompl').textContent=brl(RS.complementares);
+  if($i('rsExt'))$i('rsExt').textContent=brl(RS.extras);
   if($i('rsMO'))$i('rsMO').textContent=brl(RS.maoObra);
   if($i('rsArea'))$i('rsArea').textContent=fmtNum(RS.area)+' m²';
   if($i('rsM2'))$i('rsM2').textContent=RS.area>0?brl(RS.total/RS.area)+'/m²':'—';
@@ -6389,7 +6433,7 @@ function atualizar(){
   if(pgE){var pgR=pagInfo(rasc),pgT=pagTexto(rasc),pzPrev=prazoTxt(rasc);pgE.innerHTML=esc((pgT||'')+((pgR&&pgR.n>0&&!pgR.iso)?(pgT?' ':'')+'Informe o vencimento da 1ª parcela.':''))+(pzPrev?'<br><strong>Prazo na proposta:</strong> '+esc(pzPrev):'')}
   if($i('rsEd'))$i('rsEd').textContent=r.area>0?'Em edição: '+brl(r.total*qd(f))+' (entra ao salvar)':'';
  }
- if(salEl)salEl.disabled=!(rasc.cliente.trim()&&(rasc.itens.length||r.area>0));
+ if(salEl)salEl.disabled=!(rasc.cliente.trim()&&(rasc.itens.length||r.area>0||extList(rasc).length));
 }
 
 function redraw(){var d=document.querySelector('.iso');if(d)d.innerHTML=desenho(tipo);atualizar()}
@@ -6688,6 +6732,7 @@ app.addEventListener('input',function(e){
  if(t.dataset.m){f.m[t.dataset.m]=toM(v);redraw()}
  else if(t.dataset.c){var q=t.dataset.c.split('.');f.rm=f.rm||{};f.rm[q[0]]=f.rm[q[0]]||{};f.rm[q[0]][q[1]]=(q[1]==='l'?v:toM(v));redraw()}
  else if(t.dataset.q){rasc.cliente=v;rasc.clienteId='';atualizar()}
+ else if(t.dataset.ex){var xq=t.dataset.ex.split('.');if((rasc.extras||[])[xq[0]]){rasc.extras[xq[0]][xq[1]]=v;atualizar()}}
  else if(t.dataset.cmp){var cq=t.dataset.cmp.split('.');f.compls=f.compls||[];if(f.compls[cq[0]]){f.compls[cq[0]][cq[1]]=v;if(cq[1]==='nome')f.compls[cq[0]].estId=f.compls[cq[0]].estId;atualizar()}}
  else if(t.dataset.pf){cfg[t.dataset.pf]=v;gravarCfg()}
  else if(t.dataset.etq){
@@ -6746,6 +6791,7 @@ app.addEventListener('input',function(e){
  else if(t.dataset.g==='ilhaft'){var Lx=lad();Lx.f=(v==='fa'||v==='f')?1:0;Lx.t=(v==='fa'||v==='a')?1:0;render()}
  else if(t.dataset.g==='cliid'){var cc=clientes.filter(function(x){return x.id===v})[0];rasc.clienteId=v;if(cc)rasc.cliente=cc.nome;render()}
  else if(t.dataset.g==='complsel'){var pc=(est.compl||[]).filter(function(x){return x.id===v})[0];if(pc){f.compls=f.compls||[];f.compls.push({estId:pc.id,nome:pc.nome,qtd:'1',preco:venda(pc).toFixed(2).replace('.',',')})}render()}
+ else if(t.dataset.g==='extsel'){var xp=(est.compl||[]).filter(function(x){return x.id===v})[0];if(xp){rasc.extras=rasc.extras||[];rasc.extras.push({estId:xp.id,nome:xp.nome,desc:'',qtd:'1',preco:venda(xp).toFixed(2).replace('.',',')})}render()}
  else if(t.dataset.g==='matsel'){var mm=est.materiais.filter(function(x){return x.id===v})[0];f.matid=v;if(mm){f.material=mm.nome;f.preco=venda(mm).toFixed(2);f.custoM2=custoDe(mm).toFixed(2);f.esp=String(espDe(mm))}render()}
  else if(t.dataset.g==='colaid'){rasc.colaid=v;f.colaid=v;redraw()}
  else if(t.dataset.g){f[t.dataset.g]=v;redraw()}
@@ -6894,6 +6940,9 @@ app.addEventListener('click',function(e){
  else if(a==='colaexcrem'){
   if(f.colasLados)f.colasLados.splice(Number(b.dataset.i),1);
  }
+ else if(a==='extadd'){rasc.extras=rasc.extras||[];rasc.extras.push({estId:'',nome:'',desc:'',qtd:'1',preco:''})}
+ else if(a==='extrem'){if(rasc.extras)rasc.extras.splice(Number(b.dataset.i),1)}
+ else if(a==='complver'){var cv0=(f.compls||[])[Number(b.dataset.i)];if(cv0)cv0.mostrar=!cv0.mostrar}
  else if(a==='compladd'){f.compls=f.compls||[];f.compls.push({estId:'',nome:'',qtd:'1',preco:''})}
  else if(a==='complrem'){if(f.compls)f.compls.splice(Number(b.dataset.i),1)}
 
@@ -7011,6 +7060,7 @@ app.addEventListener('click',function(e){
     projeto:orc.projeto||'',
     colaid:orc.colaid||(orc.itens&&orc.itens[0]?orc.itens[0].colaid:'')||'',
     itens:JSON.parse(JSON.stringify(orc.itens||[])),
+    extras:JSON.parse(JSON.stringify(orc.extras||[])),
     montagem:orc.montagem||'',
     taxaEntrega:orc.taxaEntrega||'',
     desconto:orc.desconto||'',
@@ -7153,11 +7203,12 @@ app.addEventListener('click',function(e){
     its.push(itemAtual());
    }
   }
-  if(!rasc.cliente.trim()||!its.length)return;
+  var exs=extList(rasc).map(function(c){return{estId:c.estId,nome:c.nome,desc:c.desc,qtd:String(c.qtd).replace('.',','),preco:c.preco.toFixed(2).replace('.',',')}});
+  if(!rasc.cliente.trim()||!(its.length||exs.length))return;
   if(!rasc.clienteId)rasc.clienteId=garantirClienteAvulso(rasc.cliente.trim());
   var A=0;its.forEach(function(o){A+=areaQ(o)});
   var RF={montagem:String(rasc.montagem||'').trim(),taxaEntrega:String(rasc.taxaEntrega||'').trim(),desconto:String(rasc.desconto||'').trim(),margem:String(rasc.margem||'').trim(),descTipo:rasc.descTipo==='%'?'%':'R$',pagTipo:rasc.pagTipo||'vista',sinalPct:String(rasc.sinalPct==null?'50':rasc.sinalPct).trim(),restTipo:rasc.restTipo==='parcelas'?'parcelas':'vista',parcelas:String(rasc.parcelas==null?'2':rasc.parcelas).trim(),venc:/^\d{4}-\d{2}-\d{2}$/.test(String(rasc.venc||''))?String(rasc.venc):''};
-  var T=resumoOrc({itens:its,montagem:RF.montagem,taxaEntrega:RF.taxaEntrega,desconto:RF.desconto,descTipo:RF.descTipo,margem:RF.margem}).total;
+  var T=resumoOrc({itens:its,extras:exs,montagem:RF.montagem,taxaEntrega:RF.taxaEntrega,desconto:RF.desconto,descTipo:RF.descTipo,margem:RF.margem}).total;
   if(editandoOrcId){
    lista=lista.map(function(o){
     if(o.id!==editandoOrcId)return o;
@@ -7168,6 +7219,7 @@ app.addEventListener('click',function(e){
      colaid:rasc.colaid||'',
      detalhes:String(rasc.detalhes||'').trim(),
      itens:its,
+     extras:exs,
      area:A,
      total:T,
      num:o.num,
@@ -7182,7 +7234,7 @@ app.addEventListener('click',function(e){
    editandoOrcId=null;
   }else{
    var _noid=newId();
-   lista.unshift({id:_noid,cliente:rasc.cliente.trim(),clienteId:rasc.clienteId||'',colaid:rasc.colaid||'',detalhes:String(rasc.detalhes||'').trim(),projeto:String(rasc.projeto||'').trim(),itens:its,area:A,total:T,montagem:RF.montagem,taxaEntrega:RF.taxaEntrega,desconto:RF.desconto,descTipo:RF.descTipo,margem:RF.margem,pagTipo:RF.pagTipo,sinalPct:RF.sinalPct,restTipo:RF.restTipo,parcelas:RF.parcelas,venc:RF.venc,entrega:rasc.entrega||'',criado:Date.now()});
+   lista.unshift({id:_noid,cliente:rasc.cliente.trim(),clienteId:rasc.clienteId||'',colaid:rasc.colaid||'',detalhes:String(rasc.detalhes||'').trim(),projeto:String(rasc.projeto||'').trim(),itens:its,extras:exs,area:A,total:T,montagem:RF.montagem,taxaEntrega:RF.taxaEntrega,desconto:RF.desconto,descTipo:RF.descTipo,margem:RF.margem,pagTipo:RF.pagTipo,sinalPct:RF.sinalPct,restTipo:RF.restTipo,parcelas:RF.parcelas,venc:RF.venc,entrega:rasc.entrega||'',criado:Date.now()});
    if(rasc.comId){comLista.forEach(function(op){if(op.id===rasc.comId){op.orcId=_noid;if(op.estagio==='lead'||op.estagio==='visita')op.estagio='orcamento';op.atualizado=Date.now()}});gravarCom()}
    if(rasc.visId){visLista.forEach(function(v){if(v.id===rasc.visId){v.orcId=_noid;v.atualizado=Date.now()}});gravarVis()}
    numerarLista();
