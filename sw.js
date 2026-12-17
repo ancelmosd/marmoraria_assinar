@@ -1,9 +1,10 @@
 /* Service worker — Orçamento Marmoraria
    Troque a VERSAO a cada publicação para forçar a atualização do cache. */
-const VERSAO = 'marmoraria-v16';
+const VERSAO = 'marmoraria-v18';
 const ARQUIVOS = [
   './',
   './index.html',
+  './editor_cad.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -36,6 +37,18 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   // Página de assinatura do cliente: sempre da rede, nunca do cache
   if (url.pathname.endsWith('/assinar.html')) return;
+
+  // Editor CAD (carregado em iframe): rede primeiro, cache se estiver offline.
+  // Tratado à parte para não sobrescrever o index.html no cache.
+  if (url.pathname.endsWith('/editor_cad.html')) {
+    e.respondWith(
+      fetch(req).then(r => {
+        if (r.ok) { const cp = r.clone(); caches.open(VERSAO).then(c => c.put('./editor_cad.html', cp)); }
+        return r;
+      }).catch(() => caches.match('./editor_cad.html'))
+    );
+    return;
+  }
 
   // Página do app: rede primeiro (pega a versão nova), cache se estiver offline
   if (req.mode === 'navigate') {

@@ -589,6 +589,7 @@ var TIPOS={
  prateleira:{nome:'Prateleira',d:'4,15 36,15 36,23 4,23',base:'reta',peq:1,rec:[],campos:[['a','Comprimento'],['p','Profundidade'],['f','Altura do frontal']]},
  soleira:{nome:'Soleira',d:'4,17 36,17 36,24 4,24',base:'reta',peq:1,rec:[],campos:[['a','Comprimento'],['p','Largura']]},
  pia:{nome:'Pia de banheiro',d:'3,10 37,10 37,16 31,16 31,29 9,29 9,16 3,16',base:'reta',peq:1,rec:['cuba','torneira'],campos:[['a','Comprimento'],['p','Profundidade'],['e','Altura do espelho'],['f','Altura do frontal'],['br','Comprimento do braço'],['rc','Recuo do braço'],['fb','Altura do frontal do braço'],['rd','Raio do canto'],['ch','Chanfro do canto']]}
+ ,livre:{nome:'Peça sob medida',d:'4,8 36,8 36,18 22,18 22,32 4,32',oculto:1,campos:[]}
 };
 
 var KEY='marmoraria:orcamentos:v1',KEST='marmoraria:estoque:v1',KCLI='marmoraria:clientes:v1',KCFG='marmoraria:config:v1';
@@ -1164,6 +1165,7 @@ function rec(k,nome,sig,cs){
 }
 
 function rtxt(o){
+ if(o.tipo==='livre'){var pl=cadTxtItem(o);if(o.espessura>0)pl.unshift('Espessura da pedra: '+fmtU(o.espessura)+' '+UN().nome);return '<br><small class="nota">'+pl.map(esc).join(' · ')+(o.precoBorda>0?' (borda +'+brl(o.precoBorda)+')':'')+'</small>'}
  var n=[],p=[],r=o.rec||{},m=o.recm||{};
  if(o.espessura>0)p.push('Espessura da pedra: '+fmtU(o.espessura)+' '+UN().nome);
  if(o.borda)p.push('Borda '+esc(o.borda)+(o.precoBorda>0?' (+'+brl(o.precoBorda)+')':''));
@@ -2733,7 +2735,173 @@ function desenho(k,d){return ajLinha(desenho0(k,d))}
 function desenhoTopo(k,ov){var r=desenhoTopo0(k,ov);return(ov&&ov.raw)?r:ajLinha(r)}
 function desenho4V(k){return ajLinha(desenho4V0(k))}
 
+/* ---------- Peça sob medida (Editor CAD embutido) ---------- */
+var cadShapes='[]',cadEd=false,cadIdx=null,cadF={borda:'',precoRec:'',qtd:'',det:'',linMan:''};
+window.__cadInit=function(){try{return JSON.parse(cadShapes)}catch(e){return[]}};
+window.__cadChange=function(s){cadShapes=s;cadResumo()};
+function cadPts(s){
+ if(s.t==='rect'){var a=s.a,b=s.b;return[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]]}
+ if(s.t==='poly'&&s.pts.length>=3)return s.pts.slice();
+ return null;
+}
+function cadArea(p){var a=0,i,q;for(i=0;i<p.length;i++){q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2}
+function cadDentro(pt,p){var d=false,i,j;for(i=0,j=p.length-1;i<p.length;j=i++){if(((p[i][1]>pt[1])!==(p[j][1]>pt[1]))&&(pt[0]<(p[j][0]-p[i][0])*(pt[1]-p[i][1])/(p[j][1]-p[i][1])+p[i][0]))d=!d}return d}
+/* Analisa o desenho (mm): peças (contornos externos) e furos (formas dentro de outras). Linhas soltas são ignoradas. */
+function cadAnalise(sh){
+ var F=[],lin=0;
+ (sh||[]).forEach(function(s){
+  if(s.t==='circle'&&s.r>0)F.push({t:'c',c:s.c,r:s.r,area:Math.PI*s.r*s.r,per:2*Math.PI*s.r,bb:[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r]});
+  else{
+   var p=cadPts(s);if(!p){lin++;return}
+   var per=0,i,x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+   for(i=0;i<p.length;i++){var q=p[(i+1)%p.length];per+=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);x0=Math.min(x0,p[i][0]);x1=Math.max(x1,p[i][0]);y0=Math.min(y0,p[i][1]);y1=Math.max(y1,p[i][1])}
+   F.push({t:'p',p:p,area:Math.abs(cadArea(p)),per:per,bb:[x0,y0,x1,y1],s:s.t});
+  }
+ });
+ function dentroDe(a,b){
+  if(b.area<=a.area)return false;
+  if(b.t==='c')return a.t==='c'?(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])+a.r<=b.r):a.p.every(function(q){return Math.hypot(q[0]-b.c[0],q[1]-b.c[1])<=b.r});
+  if(a.t==='c')return cadDentro(a.c,b.p);
+  return a.p.every(function(q){return cadDentro(q,b.p)});
+ }
+ var pecas=[],furos=[];
+ F.forEach(function(a){var d=0;F.forEach(function(b){if(b!==a&&dentroDe(a,b))d++});a.depth=d;(d%2?furos:pecas).push(a)});
+ var A=0,P=0,AF=0;
+ pecas.forEach(function(x){A+=x.area;P+=x.per});furos.forEach(function(x){AF+=x.area});
+ return{pecas:pecas,furos:furos,linhas:lin,area:Math.max(A-AF,0)/1e6,perim:P/1000,
+  bruta:A/1e6,perimFuros:furos.reduce(function(a,x){return a+x.per},0)/1000};
+}
+function cadValores(sh,extra){
+ var an=cadAnalise(sh),pm=Number(f.preco)||0,esp=espPedra(),
+  bd=bordas.filter(function(b){return b.nome===cadF.borda})[0],
+  lin=cadF.linMan!==''&&cadF.linMan!=null?numBR(cadF.linMan):an.perim,
+  pb=bd?(Number(bd.preco)||0):0,pr=numBR(cadF.precoRec),
+  precoPedra=an.area*pm,precoBorda=bd?lin*pb:0,precoRec=an.furos.length*pr;
+ return{an:an,lin:lin,bd:bd,pb:pb,pr:pr,precoPedra:precoPedra,precoBorda:precoBorda,precoRec:precoRec,total:precoPedra+precoBorda+precoRec,esp:esp};
+}
+function cadResumo(){
+ var el=document.getElementById('cadResumo');if(!el)return;
+ var sh;try{sh=JSON.parse(cadShapes)}catch(e){sh=[]}
+ var v=cadValores(sh),an=v.an,q=Math.max(parseInt(cadF.qtd,10)||1,1);
+ if(!an.pecas.length){el.innerHTML='<small class="nota">Desenhe ao menos um retângulo ou polilinha com 3 pontos ou mais. Formas dentro de outra viram furos (recortes).'+(an.linhas?' Linhas soltas não entram no cálculo.':'')+'</small>';return}
+ el.innerHTML='<strong>'+an.pecas.length+' peça(s)</strong> · '+an.furos.length+' furo(s)<br>'
+  +'Área de pedra: <strong>'+fmtNum(an.area)+' m²</strong> · contorno externo: '+fmtNum(an.perim)+' m'
+  +'<br><small class="nota">Pedra '+brl(v.precoPedra)+(v.bd?' · Borda '+esc(v.bd.nome)+' ('+fmtNum(v.lin)+' m) '+brl(v.precoBorda):'')+(v.precoRec>0?' · Recortes '+brl(v.precoRec):'')+'</small>'
+  +'<br><strong>Total: '+brl(v.total*q)+'</strong>'+(q>1?' ('+q+' × '+brl(v.total)+')':'')
+  +(an.linhas?'<br><small class="nota">'+an.linhas+' linha(s) solta(s) ignorada(s) no cálculo.</small>':'');
+}
+function cadItem(){
+ var sh;try{sh=JSON.parse(cadShapes)}catch(e){sh=[]}
+ var v=cadValores(sh),an=v.an;if(!an.pecas.length||!(an.area>0))return null;
+ var cm=(f.custoM2!==''&&f.custoM2!=null)?(Number(String(f.custoM2).replace(',','.'))||0):0;
+ if(!(cm>0)&&f.matid){var mm=(est.materiais||[]).filter(function(x){return x.id===f.matid})[0];if(mm)cm=custoDe(mm)}
+ if(!(cm>0)&&f.material){var m2=matEstoque(f.material,espPedra());if(m2)cm=custoDe(m2)}
+ return{tipo:'livre',material:(f.material||'').trim(),preco:Number(f.preco)||0,espessura:v.esp,medidas:{},
+  borda:v.bd?v.bd.nome:'',bordaInf:'',bordaSup:v.bd?v.bd.nome:'',cantos:'',precoBorda:v.precoBorda,linFro:v.lin,bordaPrecoUnit:v.pb,
+  rec:{},recm:{},precoRec:v.precoRec,nFuros:an.furos.length,precoRecUnit:v.pr,
+  precoEspelho:0,precoFrontal:0,precoGuarnicao:0,precoCola:0,compls:[],precoCompl:0,
+  area:an.area,perim:an.perim,pecasN:an.pecas.length,precoPedra:v.precoPedra,total:v.total,qtd:Math.max(parseInt(cadF.qtd,10)||1,1),
+  detalhes:String(cadF.det||'').trim(),matid:f.matid||'',custoM2:cm>0?cm:null,custoPedra:an.area*cm,
+  cad:{shapes:JSON.parse(JSON.stringify(sh)),linMan:cadF.linMan||''}};
+}
+function cadAbrir(it,idx){
+ cadEd=true;cadIdx=idx==null?null:idx;
+ if(it){cadShapes=JSON.stringify((it.cad&&it.cad.shapes)||[]);f=fDeItem(it);f.esp=it.espessura!=null?String(it.espessura):f.esp;
+  cadF={borda:it.borda||'',precoRec:it.precoRecUnit?String(it.precoRecUnit).replace('.',','):'',qtd:it.qtd>1?String(it.qtd):'',det:it.detalhes||'',linMan:(it.cad&&it.cad.linMan)||''}}
+ else{cadShapes='[]';cadF={borda:'',precoRec:'',qtd:'',det:'',linMan:''}}
+ tela='desenho';try{window.scrollTo(0,0)}catch(x){}
+}
+/* Desenhos (SVG) de uma peça sob medida */
+function cadSvgPlan(sh,esp,fs0){
+ var an=cadAnalise(sh);if(!an.pecas.length&&!an.furos.length)return '';
+ var all=an.pecas.concat(an.furos),x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+ all.forEach(function(o){x0=Math.min(x0,o.bb[0]);y0=Math.min(y0,o.bb[1]);x1=Math.max(x1,o.bb[2]);y1=Math.max(y1,o.bb[3])});
+ var w=x1-x0,h=y1-y0,m=Math.max(w,h)*.16,fs=fs0||Math.max(w,h)/38,X=function(x){return x-x0+m},Y=function(y){return y1-y+m};
+ var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(w+2*m)+' '+(h+2*m)+'" width="100%" style="max-width:100%;background:#fff" font-family="sans-serif">';
+ var lab=function(mm){return fmtU(mm/1000)};
+ an.pecas.forEach(function(o){
+  var pts=o.t==='c'?null:o.p;
+  if(o.t==='c')s+='<circle cx="'+X(o.c[0])+'" cy="'+Y(o.c[1])+'" r="'+o.r+'" fill="#e8edf3" stroke="#1f4f9c" stroke-width="1.4"/>'+'<text x="'+X(o.c[0])+'" y="'+(Y(o.c[1])+fs*.35)+'" font-size="'+fs+'" text-anchor="middle" fill="#1c2b3a">Ø '+lab(o.r*2)+'</text>';
+  else{
+   s+='<polygon points="'+pts.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'" fill="#e8edf3" stroke="#1f4f9c" stroke-width="1.4"/>';
+   var ar=cadArea(pts)>0?1:-1;
+   pts.forEach(function(p,i){
+    var q=pts[(i+1)%pts.length],dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<1)return;
+    var nx=ar*dy/L,ny=-ar*dx/L,mx=(p[0]+q[0])/2+nx*fs*1.1,my=(p[1]+q[1])/2+ny*fs*1.1;
+    s+='<text x="'+X(mx)+'" y="'+(Y(my)+fs*.35)+'" font-size="'+fs+'" text-anchor="middle" fill="#14248A">'+lab(L)+'</text>';
+   });
+  }
+ });
+ an.furos.forEach(function(o){
+  if(o.t==='c')s+='<circle cx="'+X(o.c[0])+'" cy="'+Y(o.c[1])+'" r="'+o.r+'" fill="#fff" stroke="#d6336c" stroke-width="1.4"/><text x="'+X(o.c[0])+'" y="'+(Y(o.c[1])+fs*.35)+'" font-size="'+fs*.85+'" text-anchor="middle" fill="#d6336c">Ø '+lab(o.r*2)+'</text>';
+  else s+='<polygon points="'+o.p.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'" fill="#fff" stroke="#d6336c" stroke-width="1.4"/><text x="'+X((o.bb[0]+o.bb[2])/2)+'" y="'+(Y((o.bb[1]+o.bb[3])/2)+fs*.3)+'" font-size="'+fs*.8+'" text-anchor="middle" fill="#d6336c">'+lab(o.bb[2]-o.bb[0])+' × '+lab(o.bb[3]-o.bb[1])+'</text>';
+ });
+ return s+'</svg>';
+}
+function cadSvgIso(sh,esp){
+ var an=cadAnalise(sh);if(!an.pecas.length)return '';
+ var th=Math.max((Number(esp)||.02)*1000,1),c=.866,sn=.5,out=[],x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+ var P=function(x,y,z){var r=[(x+y)*c,(x-y)*sn-z];x0=Math.min(x0,r[0]);x1=Math.max(x1,r[0]);y0=Math.min(y0,r[1]);y1=Math.max(y1,r[1]);return r};
+ var poly=function(pts,fill){return '<polygon points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="'+fill+'" stroke="#1f4f9c" stroke-linejoin="round" stroke-width="__SW__"/>'};
+ var ord=an.pecas.slice().sort(function(a,b){return ((a.bb[0]+a.bb[2])/2-(a.bb[1]+a.bb[3])/2)-((b.bb[0]+b.bb[2])/2-(b.bb[1]+b.bb[3])/2)});
+ ord.forEach(function(o){
+  var pts=o.t==='c'?(function(){var r=[],i;for(i=0;i<48;i++)r.push([o.c[0]+o.r*Math.cos(i*Math.PI/24),o.c[1]+o.r*Math.sin(i*Math.PI/24)]);return r})():o.p;
+  var ar=cadArea(pts)>0?1:-1,g='';
+  pts.forEach(function(p,i){
+   var q=pts[(i+1)%pts.length],dx=q[0]-p[0],dy=q[1]-p[1],nx=ar*dy,ny=-ar*dx;
+   if(nx-ny>0)g+=poly([P(p[0],p[1],0),P(q[0],q[1],0),P(q[0],q[1],th),P(p[0],p[1],th)],'#b9c4d2');
+  });
+  g+=poly(pts.map(function(p){return P(p[0],p[1],th)}),'#e8edf3');
+  an.furos.forEach(function(h){
+   var inside=h.t==='c'?(o.t==='c'?Math.hypot(h.c[0]-o.c[0],h.c[1]-o.c[1])<o.r:cadDentro(h.c,o.p)):(o.t==='c'?Math.hypot(h.p[0][0]-o.c[0],h.p[0][1]-o.c[1])<o.r:cadDentro(h.p[0],o.p));
+   if(!inside)return;
+   var hp=h.t==='c'?(function(){var r=[],i;for(i=0;i<36;i++)r.push([h.c[0]+h.r*Math.cos(i*Math.PI/18),h.c[1]+h.r*Math.sin(i*Math.PI/18)]);return r})():h.p;
+   g+=poly(hp.map(function(p){return P(p[0],p[1],th)}),'#fff');
+  });
+  out.push(g);
+ });
+ var w=x1-x0,h=y1-y0,m=Math.max(w,h)*.08,sw=Math.max(w,h)/400;
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(x0-m)+' '+(y0-m)+' '+(w+2*m)+' '+(h+2*m)+'" width="100%" style="max-width:100%;background:#fff">'+out.join('').replace(/__SW__/g,'1.2')+'</svg>';
+}
+function cadSvg(it,modo){
+ var sh=(it.cad&&it.cad.shapes)||[],pl=cadSvgPlan(sh,it.espessura),is=cadSvgIso(sh,it.espessura);
+ if(!pl)return '<p class="nota">Sem desenho nesta peça.</p>';
+ if(modo==='topo')return pl;
+ if(modo==='iso')return is;
+ return '<div style="display:flex;flex-wrap:wrap;gap:8px"><div style="flex:1 1 280px">'+pl+'</div><div style="flex:1 1 280px">'+is+'</div></div>';
+}
+function cadTxtItem(o){
+ var p=[];
+ p.push('Peça sob medida, conforme desenho (planta e perspectiva)');
+ if(o.pecasN>1)p.push(o.pecasN+' peças');
+ if(o.borda)p.push('Borda '+o.borda+(o.linFro>0?' em '+fmtNum(o.linFro)+' m':''));
+ if(o.nFuros>0)p.push(o.nFuros+' recorte(s)/furo(s)');
+ return p;
+}
+function vCadSecao(){
+ var ms=est.materiais||[],q=cadF.qtd;
+ var h='<h2>✏️ Peça sob medida (Editor CAD)</h2>'
+  +'<p class="nota">Para projetos com medidas que não existem nos módulos. Desenhe a peça em milímetros; formas dentro de outra viram furos. Linhas soltas servem só de apoio.</p>'
+  +'<iframe id="cadFrame" title="Editor CAD 2D" src="editor_cad.html" style="width:100%;height:480px;border:2px solid var(--line);border-radius:8px;background:#fff"></iframe>'
+  +'<div class="grade" style="margin-top:10px">'
+  +(ms.length?'<label class="cheio">Material do estoque<select data-g="matsel"><option value="">Digitar manualmente</option>'+ms.map(function(m){return '<option value="'+esc(m.id)+'"'+(f.matid===m.id?' selected':'')+'>'+esc(m.nome)+' – '+fmtU(espDe(m))+' '+UN().nome+' – '+brl(venda(m))+'/m²</option>'}).join('')+'</select></label>':'')
+  +'<label>Material<input data-f="material" value="'+esc(f.material||'')+'"></label>'
+  +'<label>Preço por m² (R$)<input inputmode="decimal" data-f="preco" value="'+esc(f.preco||'')+'"></label>'
+  +'<label class="cheio">Borda no contorno externo<select data-g="cadborda"><option value="">Sem borda</option>'+bordas.map(function(b){return '<option value="'+esc(b.nome)+'"'+(cadF.borda===b.nome?' selected':'')+'>'+esc(b.nome)+(Number(b.preco)>0?' (+'+brl(b.preco)+'/m)':' (Incluso)')+'</option>'}).join('')+'</select></label>'
+  +'<label>Metros de borda (vazio = automático)<input inputmode="decimal" data-cad="linMan" value="'+esc(cadF.linMan)+'" placeholder="automático"></label>'
+  +'<label>Preço por recorte/furo (R$)<input inputmode="decimal" data-cad="precoRec" value="'+esc(cadF.precoRec)+'" placeholder="0,00"></label>'
+  +'<label>Quantidade de peças iguais<input inputmode="numeric" data-cad="qtd" value="'+esc(q)+'" placeholder="1"></label>'
+  +'<label class="cheio">Observações (aparecem na proposta)<textarea data-cad="det" rows="2">'+esc(cadF.det)+'</textarea></label></div>'
+  +'<div class="caixa-info" id="cadResumo"></div>'+(aviso?'<p class="nota confirma">'+esc(aviso)+'</p>':'')
+  +'<button class="primario" data-a="cadadd">'+(cadIdx!==null?'Salvar alterações da peça':'Adicionar ao orçamento')+'</button>';
+ return h;
+}
+function vCadTela(){
+ return '<header><button class="link" data-a="cadcancel">← Voltar ao orçamento</button></header><h1>Desenho Técnico · Peça sob medida</h1>'+vCadSecao();
+}
+
 function vDesenho(){
+ if(cadEd)return vCadTela();
  if(!tipo)tipo='reta';
  var r=calc();
  var h='<header><button class="link" data-a="voltarorc">← Voltar para a bancada</button><button class="link" onclick="window.print()">🖨️ Imprimir</button></header>'
@@ -2781,6 +2949,7 @@ function vDesenho(){
      :'<li><strong>Colagem:</strong> Sem cola (sem junta, espelho, frontal ou lateral até o piso)</li>')
   +'</ul>'
   +'</div>'
+  +vCadSecao()
   +'<button class="primario" onclick="window.print()" style="margin-top:8px">🖨️ Imprimir Ficha Técnica</button>'
   +'<button class="sec" data-a="voltarorc">Voltar ao orçamento</button>';
  return h;
@@ -4952,7 +5121,7 @@ function vVerDesenho(){
   +'<button class="aba'+(verModo==='iso'?' ativo':'')+'" data-a="verdesmodo" data-k="iso">🧊 Vista Isométrica (3D)</button>'
   +'</div>';
  var sf=f,st=tipo,svgS='';
- try{f=fDeItem(it);tipo=it.tipo;svgS=verModo==='topo'?desenhoTopo(tipo):(verModo==='iso'?desenho(tipo,true):desenho4V(tipo))}
+ try{if(it.tipo==='livre')svgS=cadSvg(it,verModo);else{f=fDeItem(it);tipo=it.tipo;svgS=verModo==='topo'?desenhoTopo(tipo):(verModo==='iso'?desenho(tipo,true):desenho4V(tipo))}}
  catch(e){svgS='<p class="nota">Não foi possível montar o desenho desta bancada.</p>'}
  finally{f=sf;tipo=st}
  return h+'<div class="iso" style="max-height:none;overflow:auto;border:2px solid var(--line);border-radius:8px;padding:4px">'+svgS+'</div>'
@@ -4981,6 +5150,7 @@ function propResumoLinhas(o){
 /* Descrição para o cliente: sem custos internos */
 function propDesc(o,fm){
  fm=fm||1;
+ if(o.tipo==='livre')return cadTxtItem(o);
  var p=[],r=o.rec||{},m=o.medidas||{},u=' '+UN().nome,T=TIPOS[o.tipo]||{};
  var bs=o.bordaSup||o.borda,bi=o.bordaInf||o.borda;
  if(o.tipo==='soleira'&&o.solDet&&o.solDet.length)p.push('Borda: '+o.solDet.map(function(d){return d.rot.toLowerCase()+' '+d.nome}).join(', '));
@@ -5015,7 +5185,7 @@ function propDesc(o,fm){
 function propSub(o,fm){fm=fm||1;var s=[],q=qd(o);if(q>1)s.push(q+' peças iguais');if(o.espessura>0)s.push('Espessura '+fmtU(o.espessura)+' '+UN().nome);if(q>1)s.push(q+' × '+brl(o.total*fm));return s.join(' · ')}
 function propSvg(it){
  var sf=f,st=tipo,sfo=foco,s='';
- try{foco='';f=fDeItem(it);tipo=it.tipo;s=desenho(tipo,'cliente')}
+ try{if(it.tipo==='livre'){s=cadSvg(it,'quatro')}else{foco='';f=fDeItem(it);tipo=it.tipo;s=desenho(tipo,'cliente')}}
  catch(e){s=''}
  finally{f=sf;tipo=st;foco=sfo}
  return s.replace(/ data-a="cliquedim"/g,'').replace(/ data-cota="[^"]*"/g,'').replace(/ title="[^"]*"/g,'').replace(/ style="cursor:pointer"/g,'');
@@ -5627,7 +5797,8 @@ function vNovo(){
  });
 
  h+='<h2>'+(editandoItemIndex!==null?'Editar bancada':'Nova bancada')+'</h2><div class="tipos">';
- Object.keys(TIPOS).forEach(function(k){h+='<button class="tipo'+(k===tipo?' ativo':'')+'" data-a="tipo" data-k="'+k+'">'+svg(k)+TIPOS[k].nome+'</button>'});
+ Object.keys(TIPOS).forEach(function(k){if(TIPOS[k].oculto)return;h+='<button class="tipo'+(k===tipo?' ativo':'')+'" data-a="tipo" data-k="'+k+'">'+svg(k)+TIPOS[k].nome+'</button>'});
+ h+='<button class="tipo" data-a="cadnovo">'+svg('livre')+'Sob medida (CAD)</button>';
  h+='</div>';
  if(tipo){
   h+='<div class="editor-desenho'+(desenhoCompacto?' recolhido':'')+'" style="border:1px solid var(--line);border-radius:7px">'
@@ -6310,6 +6481,7 @@ function render(){
  if(tela==='scanner')scanDepois();
  if(_sy){try{window.scrollTo(0,_sy)}catch(x){}}
  if(tela==='novo')atualizar();
+ if(tela==='desenho')cadResumo();
  if(tela==='estoque')atualizarEst();
  if(tela==='clientes'||(tela==='comercial'&&comAba==='cli'))atualizarCli();
  if(tela==='visitas'&&visEd)setTimeout(initCroquiCanvas,20);
@@ -6732,6 +6904,7 @@ app.addEventListener('input',function(e){
  if(t.dataset.m){f.m[t.dataset.m]=toM(v);redraw()}
  else if(t.dataset.c){var q=t.dataset.c.split('.');f.rm=f.rm||{};f.rm[q[0]]=f.rm[q[0]]||{};f.rm[q[0]][q[1]]=(q[1]==='l'?v:toM(v));redraw()}
  else if(t.dataset.q){rasc.cliente=v;rasc.clienteId='';atualizar()}
+ else if(t.dataset.cad){cadF[t.dataset.cad]=v;cadResumo()}
  else if(t.dataset.ex){var xq=t.dataset.ex.split('.');if((rasc.extras||[])[xq[0]]){rasc.extras[xq[0]][xq[1]]=v;atualizar()}}
  else if(t.dataset.cmp){var cq=t.dataset.cmp.split('.');f.compls=f.compls||[];if(f.compls[cq[0]]){f.compls[cq[0]][cq[1]]=v;if(cq[1]==='nome')f.compls[cq[0]].estId=f.compls[cq[0]].estId;atualizar()}}
  else if(t.dataset.pf){cfg[t.dataset.pf]=v;gravarCfg()}
@@ -6791,12 +6964,13 @@ app.addEventListener('input',function(e){
  else if(t.dataset.g==='ilhaft'){var Lx=lad();Lx.f=(v==='fa'||v==='f')?1:0;Lx.t=(v==='fa'||v==='a')?1:0;render()}
  else if(t.dataset.g==='cliid'){var cc=clientes.filter(function(x){return x.id===v})[0];rasc.clienteId=v;if(cc)rasc.cliente=cc.nome;render()}
  else if(t.dataset.g==='complsel'){var pc=(est.compl||[]).filter(function(x){return x.id===v})[0];if(pc){f.compls=f.compls||[];f.compls.push({estId:pc.id,nome:pc.nome,qtd:'1',preco:venda(pc).toFixed(2).replace('.',',')})}render()}
+ else if(t.dataset.g==='cadborda'){cadF.borda=v;cadResumo()}
  else if(t.dataset.g==='extsel'){var xp=(est.compl||[]).filter(function(x){return x.id===v})[0];if(xp){rasc.extras=rasc.extras||[];rasc.extras.push({estId:xp.id,nome:xp.nome,desc:'',qtd:'1',preco:venda(xp).toFixed(2).replace('.',',')})}render()}
  else if(t.dataset.g==='matsel'){var mm=est.materiais.filter(function(x){return x.id===v})[0];f.matid=v;if(mm){f.material=mm.nome;f.preco=venda(mm).toFixed(2);f.custoM2=custoDe(mm).toFixed(2);f.esp=String(espDe(mm))}render()}
  else if(t.dataset.g==='colaid'){rasc.colaid=v;f.colaid=v;redraw()}
  else if(t.dataset.g){f[t.dataset.g]=v;redraw()}
  else if(t.dataset.esp!==undefined){f.esp=toM(v);atualizar()}
- else if(t.dataset.f){f[t.dataset.f]=(t.dataset.f==='preco')?v.replace(',','.'):v;atualizar()}
+ else if(t.dataset.f){f[t.dataset.f]=(t.dataset.f==='preco')?v.replace(',','.'):v;atualizar();cadResumo()}
 });
 
 app.addEventListener('change',function(e){
@@ -6912,6 +7086,7 @@ app.addEventListener('click',function(e){
 
  /* Desenho Técnico: Abrir tela, alternar modo e voltar */
  else if(a==='abrirdesenho'){
+  cadEd=false;cadIdx=null;aviso='';
   tela='desenho';
   vistaModo='topo';
   cotaOffsets={};
@@ -6939,6 +7114,16 @@ app.addEventListener('click',function(e){
  }
  else if(a==='colaexcrem'){
   if(f.colasLados)f.colasLados.splice(Number(b.dataset.i),1);
+ }
+ else if(a==='cadnovo'){aviso='';cadAbrir(null,null)}
+ else if(a==='cadcancel'){cadEd=false;cadIdx=null;aviso='';tela='novo'}
+ else if(a==='cadadd'){
+  var ci=cadItem();
+  if(!ci){aviso='Desenhe ao menos uma peça fechada: retângulo ou polilinha com 3 pontos ou mais.'}
+  else{
+   if(cadIdx!==null&&cadIdx>=0&&cadIdx<rasc.itens.length)rasc.itens[cadIdx]=ci;else rasc.itens.push(ci);
+   cadEd=false;cadIdx=null;cadShapes='[]';aviso='';tela='novo';try{window.scrollTo(0,0)}catch(x){}
+  }
  }
  else if(a==='extadd'){rasc.extras=rasc.extras||[];rasc.extras.push({estId:'',nome:'',desc:'',qtd:'1',preco:''})}
  else if(a==='extrem'){if(rasc.extras)rasc.extras.splice(Number(b.dataset.i),1)}
@@ -7124,7 +7309,8 @@ app.addEventListener('click',function(e){
  else if(a==='verdesitem'){if(verDes)verDes.i=Number(b.dataset.i)||0}
  else if(a==='itemedit'){
   var idx=Number(b.dataset.i),it=rasc.itens[idx];
-  if(it){
+  if(it&&it.tipo==='livre'){cadAbrir(it,idx)}
+  else if(it){
    editandoItemIndex=idx;
    tipo=it.tipo;
    f=fDeItem(it);
@@ -7354,6 +7540,7 @@ function pcTags(p){
 /* ---------- 1) Peças de uma bancada do orçamento ---------- */
 function pcPecasItem(it){
  var sf=f,st=tipo,out=[],areaOrc=0;
+ if(it.tipo==='livre'){var an0=cadAnalise((it.cad&&it.cad.shapes)||[]),ap0=0;an0.pecas.forEach(function(o,i){var c0=(o.bb[2]-o.bb[0])/1000,l0=(o.bb[3]-o.bb[1])/1000;out.push({desc:'Peça '+(i+1)+' (sob medida, caixa envolvente)',c:c0,l:l0,q:1,fix:false});ap0+=c0*l0});return{pecas:out,areaOrc:an0.area,areaPecas:ap0}}
  try{
   f=fDeItem(it);tipo=it.tipo;
   var rs=calc();areaOrc=Number(rs.area)||0;
