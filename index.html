@@ -7212,7 +7212,7 @@ app.addEventListener('click',function(e){
   if(editandoOrcId){
    lista=lista.map(function(o){
     if(o.id!==editandoOrcId)return o;
-    return{
+    var n2=Object.assign({},o,{
      id:o.id,
      cliente:rasc.cliente.trim(),
      clienteId:rasc.clienteId||'',
@@ -7229,7 +7229,10 @@ app.addEventListener('click',function(e){
      status:o.status||'pendente',
      criado:o.criado||Date.now(),
      atualizado:Date.now()
-    };
+    });
+    /* A proposta mudou: assinatura e link publicados ficam desatualizados. Pagamentos, pedido e compromissos são mantidos. */
+    ['assinCli','assinadoPor','assinadoDoc','assinadoEm','linkId','linkUrl'].forEach(function(k){delete n2[k]});
+    return n2;
    });
    editandoOrcId=null;
   }else{
