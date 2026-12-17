@@ -1075,15 +1075,15 @@ function custoPedraItem(i){
  return ar*c2*q;
 }
 function resumoOrc(o){
- var T=0,A=0,P=0,PC=0,I=0,M=0;
+ var T=0,A=0,P=0,PC=0,I=0,M=0,C=0;
  (o.itens||[]).forEach(function(i){
-  var q=qd(i),tot=Number(i.total)||0,ped=i.precoPedra!=null?(Number(i.precoPedra)||0):(Number(i.area)||0)*(Number(i.preco)||0),cola=Number(i.precoCola)||0;
-  T+=totQ(i);A+=areaQ(i);P+=ped*q;PC+=custoPedraItem(i);I+=cola*q;M+=Math.max(tot-ped-cola,0)*q;
+  var q=qd(i),tot=Number(i.total)||0,ped=i.precoPedra!=null?(Number(i.precoPedra)||0):(Number(i.area)||0)*(Number(i.preco)||0),cola=Number(i.precoCola)||0,cmp=Number(i.precoCompl)||0;
+  T+=totQ(i);A+=areaQ(i);P+=ped*q;PC+=custoPedraItem(i);I+=cola*q;C+=cmp*q;M+=Math.max(tot-ped-cola-cmp,0)*q;
  });
  var pm=numBR(o.montagem),mont=A*pm,ent=numBR(o.taxaEntrega),sub=T+mont+ent,d=numBR(o.desconto),pct=o.descTipo==='%';
  var mg=numBR(o.margem),marg=sub*mg/100,bruto=sub+marg;
  var desc=pct?bruto*Math.min(d,100)/100:Math.min(d,bruto);
- return{material:T,pedra:P,pedraCusto:PC,insumos:I,maoObra:M,area:A,precoM2:pm,montagem:mont,entrega:ent,subtotal:sub,desconto:desc,descPct:pct?Math.min(d,100):0,margem:marg,margemPct:mg,descPctEf:bruto>0?desc/bruto*100:0,fm:1+mg/100,total:Math.max(bruto-desc,0),lucro:Math.max(bruto-desc,0)-sub};
+ return{material:T,pedra:P,pedraCusto:PC,insumos:I,complementares:C,maoObra:M,area:A,precoM2:pm,montagem:mont,entrega:ent,subtotal:sub,desconto:desc,descPct:pct?Math.min(d,100):0,margem:marg,margemPct:mg,descPctEf:bruto>0?desc/bruto*100:0,fm:1+mg/100,total:Math.max(bruto-desc,0),lucro:Math.max(bruto-desc,0)-sub};
 }
 /* Condições de pagamento: à vista, sinal (restante à vista ou parcelado) ou somente parcelado */
 function pgData(iso,k){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';var y=+m[1],mo=+m[2]-1+k,d=+m[3];y+=Math.floor(mo/12);mo=((mo%12)+12)%12;var u=new Date(y,mo+1,0).getDate(),dd=Math.min(d,u);return ('0'+dd).slice(-2)+'/'+('0'+(mo+1)).slice(-2)+'/'+y}
@@ -1178,6 +1178,7 @@ function rtxt(o){
   }
  });
  if(n.length)p.push('Recortes: '+n.join(', ')+(o.precoRec>0?' (+'+brl(o.precoRec)+')':''));
+ if((o.compls||[]).length)p.push('Produtos complementares: '+o.compls.map(function(c){return esc(c.nome)+' ('+fmtNum(c.qtd)+' × '+brl(c.preco)+')'}).join('; ')+' (+'+brl(o.precoCompl)+')');
  var lc=Number(o.linCola)>0?Number(o.linCola):(Number(o.linTr)||0);
  if(lc>0){
   var colaTxt='Colagem: '+((o.colasResumo||[]).map(esc).join(' + ')||'cola padrão')+(o.precoCola>0?' (+'+brl(o.precoCola)+')':'');
@@ -1627,7 +1628,9 @@ function calc(){
   }
  }
  var pratInfo=(prat&&m.__prat)?{on:1,rf:m.__prat.rf,rl:m.__prat.rl,rt:m.__prat.rt,z:m.__prat.z,lados:JSON.parse(JSON.stringify(m.__prat.lados||{})),precoM2:pratPmCfg,precoModo:pratModo,precoUnit:precoPratUnit,preco:precoPrat,area:areaPrat,rects:prat.rects.map(function(rc){return{leg:rc.leg,nome:rc.nome,len:rc.len,dep:rc.dep}})}:null;
- var total=precoPedra+precoBorda+precoEspelho+precoFrontal+precoGuarnicao+precoRec+precoCola+(pratModo==='adicional'?precoPrat:0);
+ var precoCompl=0,complList=[];
+ (Array.isArray(f.compls)?f.compls:[]).forEach(function(c){var nm=String(c&&c.nome||'').trim(),q=numBR(c&&c.qtd),p=numBR(c&&c.preco);if(!(q>0))return;var v=Math.round(q*p*100)/100;precoCompl+=v;complList.push({estId:(c&&c.estId)||'',nome:nm||'Produto complementar',qtd:q,preco:p,total:v})});
+ var total=precoPedra+precoBorda+precoEspelho+precoFrontal+precoGuarnicao+precoRec+precoCola+precoCompl+(pratModo==='adicional'?precoPrat:0);
  return{
   bordaLados:bLados,ladosFE:g.edges?{fro:g.edges.filter(function(e){return e.papel==='fro'}).map(function(e){return e.nome}),esp:g.edges.filter(function(e){return e.papel==='esp'}).map(function(e){return e.nome})}:null,wetInfo:awInfo(wet,wet?((TIPOS[tipo].campos.filter(function(q){return q[0]===wet.leg.toLowerCase()})[0]||[])[1]||''):''),pratInfo:pratInfo,areaPrat:areaPrat,precoPrat:precoPrat,tp:tp,tr:tr,es:es,fr:fr,areaPiso:areaPiso,areaCuba:areaCuba,precoMeia:precoMeia,precoRecInt:precoRecInt,linMeia:g.linMeia||0,linRecInt:g.linRecInt||0,solDet:solDet,linPiso:linPiso,linPisoCol:linPisoCol,area:area,precoPedra:precoPedra,
   linFro:linFro,linBorda:linBorda,linCantos:linCantos,qtdCantos:qtdCantos,cantosAltura:(m.f||0),bordaNome:bNome,bordaInfNome:bInfNome,bordaSupNome:bSupNome,cantosNome:cantosNome,bordaPrecoUnit:Number(bInfObj.preco)||0,precoBordaInf:precoBordaInf,precoBordaSup:precoBordaSup,precoCantos:precoCantos,precoBorda:precoBorda,
@@ -1637,6 +1640,7 @@ function calc(){
   colaId:cObj.id,colaNome:cObj.nome,colaConsumo:cObj.consumo,colaUn:cObj.un,
   colaQtd:colaQtd,colaEmb:colaEmb,colaEmbNome:cObj.embNome,colaPrecoEmb:Number(cObj.preco)||0,
   colasResumo:colaResumo,colasDetalhe:Object.keys(colasPorTipo).map(function(k){return colasPorTipo[k]}),colaLoc:colaLoc,precoCola:precoCola,
+  compls:complList,precoCompl:precoCompl,
   total:total
  };
 }
@@ -2867,7 +2871,7 @@ function itemAtual(){
   tp:r.tp,tr:r.tr,es:r.es,fr:r.fr,areaPiso:r.areaPiso,areaCuba:r.areaCuba,linPiso:r.linPiso,linPisoCol:r.linPisoCol,area:r.area,
   linTr:r.linTr,linEsp:r.linEsp,linFroCol:r.linFroCol,linCola:r.linCola,
   colaid:r.colaId,colaNome:r.colaNome,colaQtd:r.colaQtd,colaUn:r.colaUn,colaEmb:r.colaEmb,colaEmbNome:r.colaEmbNome,
-  colaPrecoEmb:r.colaPrecoEmb,colasResumo:r.colasResumo,colasDetalhe:r.colasDetalhe,precoCola:r.precoCola,
+  colaPrecoEmb:r.colaPrecoEmb,colasResumo:r.colasResumo,colasDetalhe:r.colasDetalhe,precoCola:r.precoCola,compls:JSON.parse(JSON.stringify(r.compls||[])),precoCompl:r.precoCompl||0,
   matid:f.matid||'',custoM2:(f.custoM2!==''&&f.custoM2!=null)?(Number(String(f.custoM2).replace(',','.'))||0):null,custoPedra:(function(){var cm=(f.custoM2!==''&&f.custoM2!=null)?(Number(String(f.custoM2).replace(',','.'))||0):0;if(!(cm>0)&&f.matid){var mm=(est.materiais||[]).filter(function(x){return x.id===f.matid})[0];if(mm)cm=custoDe(mm)}if(!(cm>0)&&f.material){var mm2=matEstoque(f.material,espPedra());if(mm2)cm=custoDe(mm2)}return r.area*cm})(),precoPedra:r.precoPedra,total:r.total,qtd:qd(f),detalhes:String(f.det||'').trim(),
   aw:(f.aw&&f.aw.on)?JSON.parse(JSON.stringify(f.aw)):null,molhada:r.wetInfo||null,
   prat:r.pratInfo?JSON.parse(JSON.stringify(r.pratInfo)):null,areaPrat:r.areaPrat||0,precoPrat:r.precoPrat||0,
@@ -4419,7 +4423,12 @@ function prodInstClick(a,b){
     if(mat&&m2>0){mat.qtd=Math.max(0,Number((nv(mat.qtd)-m2).toFixed(2)));matSyncChapas(mat);baixou+=m2;nomes.push(mat.nome+' (-'+fmtNum(m2)+' m²)')}
    });
   }
-  if(!baixou){aviso='Nenhum material do orçamento corresponde exatamente ao cadastrado no Estoque (nome e espessura).';return}
+  var compB=0;
+  (oo3.itens||[]).forEach(function(it){(it.compls||[]).forEach(function(c){
+   var pc=c.estId?(est.compl||[]).filter(function(x){return x.id===c.estId})[0]:null,q=(Number(c.qtd)||0)*qd(it);
+   if(pc&&q>0){pc.qtd=Math.max(0,Number((nv(pc.qtd)-q).toFixed(3)));compB++;nomes.push(pc.nome+' (-'+fmtNum(q)+')')}
+  })});
+  if(!baixou&&!compB){aviso='Nenhum material do orçamento corresponde exatamente ao cadastrado no Estoque (nome e espessura).';return}
   gravarEst();prodSet(oo3.id,{baixaEst:true,baixaM2:baixou});
   avisoSucesso='Estoque atualizado: '+nomes.join(', ');return;
  }
@@ -4887,6 +4896,7 @@ function fDeItem(it){
     borda:it.borda||'',bordaInf:it.bordaInf||it.borda||'',bordaSup:it.bordaSup||it.borda||'',cantos:it.cantos||it.borda||'',
     colaid:it.colaid||'',
     colasLados:JSON.parse(JSON.stringify(it.colasLados||[])),
+    compls:(it.compls||[]).map(function(c){return{estId:c.estId||'',nome:c.nome||'',qtd:String(c.qtd!=null?c.qtd:'1').replace('.',','),preco:Number(c.preco||0).toFixed(2).replace('.',',')}}),
     cima:it.cima||'',uAB:it.uAB||(it.cima==='L'?'A':'B'),uBC:it.uBC||(it.cima==='L'?'C':'B'),
     lados:it.lados?JSON.parse(JSON.stringify(it.lados)):null,
     piso:it.piso?JSON.parse(JSON.stringify(it.piso)):null,
@@ -4967,6 +4977,7 @@ function propDesc(o){
   if(k==='cuba'&&o.tipo==='pia'&&o.piaOpc&&o.piaOpc.cuba)return;
   p.push(rn[k]);
  });
+ (o.compls||[]).forEach(function(c){p.push('Produto complementar: '+c.nome+' ('+fmtNum(c.qtd)+' un.)')});
  return p;
 }
 function propSub(o,fm){fm=fm||1;var s=[],q=qd(o);if(q>1)s.push(q+' peças iguais');if(o.espessura>0)s.push('Espessura '+fmtU(o.espessura)+' '+UN().nome);if(q>1)s.push(q+' × '+brl(o.total*fm));return s.join(' · ')}
@@ -5536,6 +5547,7 @@ function vResumo(){
   +'<div class="rs-l"><span>Pedra</span><strong id="rsPed">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Pedra Custo</span><strong id="rsPedCusto">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Insumos</span><strong id="rsIns">R$ 0,00</strong></div>'
+  +'<div class="rs-l"><span>Produtos complementares</span><strong id="rsCompl">R$ 0,00</strong></div>'
   +'<div class="rs-l"><span>Mão de obra (fabricação)</span><strong id="rsMO">R$ 0,00</strong></div>'
   +'<small class="nota">Pedra: m² × preço de venda. Pedra Custo: m² × custo do material. Insumos: cola. Fabricação: bordas, espelho, frontal, guarnição e recortes.</small>'
   +'<hr class="rs-sep">'
@@ -5676,7 +5688,22 @@ function vNovo(){
    +(function(){var op=[['jun','Junta / transpasse'],['esp','Espelho (rodopia)'],['fro','Frontal (saia)'],['piso','Lateral até o piso']];var rows=f.colasLados||[];return rows.map(function(x,i){var lx=x.loc||({A:'fro',B:'fro',C:'fro',D:'fro'}[x.lado]||'fro');return '<div class="rec-linha" style="align-items:end;flex-wrap:wrap"><label>Local<select data-colaexc-loc="'+i+'">'+op.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===lx?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label>Cola diferente<select data-colaexc-tipo="'+i+'">'+colas.map(function(cl){return '<option value="'+esc(cl.id)+'"'+(cl.id===x.colaId?' selected':'')+'>'+esc(cl.nome)+'</option>'}).join('')+'</select></label><label style="display:flex;align-items:center;gap:5px;white-space:nowrap"><input type="checkbox" data-colaexc-padrao="'+i+'" '+(x.manterPadrao?'checked':'')+' style="width:auto"> Manter cola padrão também</label><button type="button" class="link" data-a="colaexcrem" data-i="'+i+'">Remover</button></div>'}).join('')})()
    +'<button type="button" class="sec" data-a="colaexcadd">+ Add cola diferente</button>'
    +'<p class="nota">Use Add para escolher o local da aplicação (junta/transpasse, espelho, frontal ou lateral até o piso) que receberá outra cola. Marque “Manter cola padrão também” para aplicar as duas colas no local; sem marcar, a cola diferente substitui a padrão nesse local.</p></div>'
-   +'<div id="detcola" class="caixa-info"></div>';
+    +'<div id="detcola" class="caixa-info"></div>';
+
+  /* Produtos complementares (do estoque ou digitados) */
+  var cpEst=(est.compl||[]);
+  h+='<h2>Produtos complementares</h2><div class="caixa-info">'
+   +(f.compls||[]).map(function(c,i){
+     return '<div style="border-bottom:1px solid var(--borda,#3a4552);padding:6px 0 8px">'
+      +'<label class="cheio">Produto'+(c.estId?' <small class="nota">(do estoque)</small>':'')+'<input data-cmp="'+i+'.nome" value="'+esc(c.nome)+'" placeholder="Ex.: Silicone, sifão, ferragem"></label>'
+      +'<div class="grade"><label>Quantidade<input inputmode="decimal" data-cmp="'+i+'.qtd" value="'+esc(c.qtd)+'"></label>'
+      +'<label>Preço unitário (R$)<input inputmode="decimal" data-cmp="'+i+'.preco" value="'+esc(c.preco)+'" placeholder="0,00"></label></div>'
+      +'<button type="button" class="link" data-a="complrem" data-i="'+i+'">Remover</button></div>';
+    }).join('')
+   +(cpEst.length?'<label>Adicionar do estoque<select data-g="complsel"><option value="">Selecione um produto...</option>'+cpEst.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.nome)+' – '+brl(venda(p))+(nv(p.qtd)>0?' · em estoque: '+fmtNum(nv(p.qtd)):'')+'</option>'}).join('')+'</select></label>':'')
+   +'<button type="button" class="sec" data-a="compladd">+ Adicionar produto manualmente</button>'
+   +'<div id="detcompl"></div>'
+   +'<p class="nota">Os produtos entram no valor desta bancada e aparecem na proposta, no contrato e no texto do WhatsApp (nome e quantidade).</p></div>';
 
   /* Material */
   h+='<h2>Material</h2>'
@@ -6325,6 +6352,7 @@ function atualizar(){
    +prColaTxt;
  }
 
+ var dcp=document.getElementById('detcompl');if(dcp)dcp.innerHTML=(r.precoCompl>0)?'<strong>Total dos complementares: '+brl(r.precoCompl)+'</strong>':'';
  if(t){
   var pedTxt='Tampo '+r.tp.toFixed(2)+' m² · Transpasse '+r.tr.toFixed(2)+' m² · Espelho '+r.es.toFixed(2)+' m² · Frontal '+r.fr.toFixed(2)+' m²'
    +(r.areaPiso>0?' · Lateral piso '+r.areaPiso.toFixed(2)+' m²':'')
@@ -6336,7 +6364,8 @@ function atualizar(){
    +(r.precoFrontal>0?' · Frontal: '+brl(r.precoFrontal):'')
    +(r.precoGuarnicao>0?' · Guarnição: '+brl(r.precoGuarnicao):'')
    +(r.precoRec>0?' · Recortes: '+brl(r.precoRec):'')
-   +(r.precoCola>0?' · Cola: '+brl(r.precoCola):'');
+   +(r.precoCola>0?' · Cola: '+brl(r.precoCola):'')
+   +(r.precoCompl>0?' · Complementares: '+brl(r.precoCompl):'');
   t.innerHTML='<small class="nota">'+pedTxt+' · '+valTxt+'</small><br><strong>'+r.area.toFixed(2)+' m² · '+brl(r.total)+'</strong>'+(qd(f)>1?'<br><strong>'+qd(f)+' peças: '+(r.area*qd(f)).toFixed(2)+' m² · '+brl(r.total*qd(f))+'</strong>':'');
  }
  if(ad)ad.disabled=!(r.area>0);
@@ -6347,6 +6376,7 @@ function atualizar(){
   if($i('rsPed'))$i('rsPed').textContent=brl(RS.pedra);
   if($i('rsPedCusto'))$i('rsPedCusto').textContent=brl(RS.pedraCusto);
   if($i('rsIns'))$i('rsIns').textContent=brl(RS.insumos);
+  if($i('rsCompl'))$i('rsCompl').textContent=brl(RS.complementares);
   if($i('rsMO'))$i('rsMO').textContent=brl(RS.maoObra);
   if($i('rsArea'))$i('rsArea').textContent=fmtNum(RS.area)+' m²';
   if($i('rsM2'))$i('rsM2').textContent=RS.area>0?brl(RS.total/RS.area)+'/m²':'—';
@@ -6658,6 +6688,7 @@ app.addEventListener('input',function(e){
  if(t.dataset.m){f.m[t.dataset.m]=toM(v);redraw()}
  else if(t.dataset.c){var q=t.dataset.c.split('.');f.rm=f.rm||{};f.rm[q[0]]=f.rm[q[0]]||{};f.rm[q[0]][q[1]]=(q[1]==='l'?v:toM(v));redraw()}
  else if(t.dataset.q){rasc.cliente=v;rasc.clienteId='';atualizar()}
+ else if(t.dataset.cmp){var cq=t.dataset.cmp.split('.');f.compls=f.compls||[];if(f.compls[cq[0]]){f.compls[cq[0]][cq[1]]=v;if(cq[1]==='nome')f.compls[cq[0]].estId=f.compls[cq[0]].estId;atualizar()}}
  else if(t.dataset.pf){cfg[t.dataset.pf]=v;gravarCfg()}
  else if(t.dataset.etq){
   var eq=etqCfg(),k=t.dataset.etq,isInt=!!t.dataset.etqint,raw=String(v||'').trim().replace(',','.'),num=isInt?parseInt(raw,10):parseFloat(raw);
@@ -6714,6 +6745,7 @@ app.addEventListener('input',function(e){
  else if(t.dataset.g==='braco'||t.dataset.g==='bracoLado'||t.dataset.g==='cantoTipo'||t.dataset.g==='nichoBorda'){f[t.dataset.g]=v;render()}
  else if(t.dataset.g==='ilhaft'){var Lx=lad();Lx.f=(v==='fa'||v==='f')?1:0;Lx.t=(v==='fa'||v==='a')?1:0;render()}
  else if(t.dataset.g==='cliid'){var cc=clientes.filter(function(x){return x.id===v})[0];rasc.clienteId=v;if(cc)rasc.cliente=cc.nome;render()}
+ else if(t.dataset.g==='complsel'){var pc=(est.compl||[]).filter(function(x){return x.id===v})[0];if(pc){f.compls=f.compls||[];f.compls.push({estId:pc.id,nome:pc.nome,qtd:'1',preco:venda(pc).toFixed(2).replace('.',',')})}render()}
  else if(t.dataset.g==='matsel'){var mm=est.materiais.filter(function(x){return x.id===v})[0];f.matid=v;if(mm){f.material=mm.nome;f.preco=venda(mm).toFixed(2);f.custoM2=custoDe(mm).toFixed(2);f.esp=String(espDe(mm))}render()}
  else if(t.dataset.g==='colaid'){rasc.colaid=v;f.colaid=v;redraw()}
  else if(t.dataset.g){f[t.dataset.g]=v;redraw()}
@@ -6862,6 +6894,8 @@ app.addEventListener('click',function(e){
  else if(a==='colaexcrem'){
   if(f.colasLados)f.colasLados.splice(Number(b.dataset.i),1);
  }
+ else if(a==='compladd'){f.compls=f.compls||[];f.compls.push({estId:'',nome:'',qtd:'1',preco:''})}
+ else if(a==='complrem'){if(f.compls)f.compls.splice(Number(b.dataset.i),1)}
 
  /* Bordas CRUD */
  else if(a==='bsalvar'){
@@ -7073,7 +7107,7 @@ app.addEventListener('click',function(e){
    }else{
     rasc.itens.push(itAtual);
    }
-   f={material:f.material,preco:f.preco,custoM2:f.custoM2,matid:f.matid,esp:f.esp,qtd:'',det:'',borda:'',colaid:rasc.colaid||'',colasLados:[],m:{}};
+   f={material:f.material,preco:f.preco,custoM2:f.custoM2,matid:f.matid,esp:f.esp,qtd:'',det:'',borda:'',colaid:rasc.colaid||'',colasLados:[],compls:[],m:{}};
    tipo=null;foco='';recAberto=null;
   }
  }
