@@ -1,6 +1,6 @@
 /* Service worker — Orçamento Marmoraria
    Troque a VERSAO a cada publicação para forçar a atualização do cache. */
-const VERSAO = 'marmoraria-v20';
+const VERSAO = 'marmoraria-v21';
 const ARQUIVOS = [
   './',
   './index.html',
