@@ -87,7 +87,7 @@ function css(n){return getComputedStyle(document.documentElement).getPropertyVal
 function snapshot(){return JSON.stringify(shapes)}
 function push(){hist.push(snapshot());if(hist.length>100)hist.shift();fut=[];upd()}
 function restore(s){shapes=JSON.parse(s);sel=-1;draft=null;upd();draw()}
-function upd(){$('undo').disabled=hist.length<2;$('redo').disabled=!fut.length;$('del').disabled=sel<0}
+function upd(){try{if(window.parent&&window.parent!==window&&window.parent.__cadChange)window.parent.__cadChange(snapshot())}catch(e){}$('undo').disabled=hist.length<2;$('redo').disabled=!fut.length;$('del').disabled=sel<0}
 function undo(){if(hist.length<2)return;fut.push(hist.pop());restore(hist[hist.length-1])}
 function redo(){if(!fut.length)return;var s=fut.pop();hist.push(s);restore(s)}
 function resize(){dpr=window.devicePixelRatio||1;var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;draw()}
@@ -305,7 +305,9 @@ window.addEventListener('keydown',function(e){
 window.addEventListener('keyup',function(e){if(e.key==='Shift')shiftDown=false;if(e.code==='Space')space=false});
 window.addEventListener('resize',resize);
 if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
-resize();view.ox=W/2;view.oy=H/2;upd();draw();
+resize();var ini=[];try{if(window.parent&&window.parent!==window)ini=window.parent.__cadInit()||[]}catch(e){}
+if(ini.length){shapes=ini;hist=[snapshot()];fit()}else{view.z=Math.max(.04,W/3600);view.ox=30;view.oy=H-30}
+upd();draw();
 })();
 </script>
 </body>

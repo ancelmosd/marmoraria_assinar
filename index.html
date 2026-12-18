@@ -2739,20 +2739,27 @@ function desenho4V(k){return ajLinha(desenho4V0(k))}
 var cadShapes='[]',cadEd=false,cadIdx=null,cadF={borda:'',precoRec:'',qtd:'',det:'',linMan:'',bbox:true};
 window.__cadInit=function(){try{return JSON.parse(cadShapes)}catch(e){return[]}};
 window.__cadChange=function(s){cadShapes=s;cadResumo()};
-function cadPts(s){
+var cadLen=false; /* true = peça salva antes do "fechar polilinha": polilinha aberta com 3+ pontos conta como peça */
+function cadPts(s,len){
  if(s.t==='rect'){var a=s.a,b=s.b;return[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]]}
- if(s.t==='poly'&&s.pts.length>=3)return s.pts.slice();
+ if(s.t==='poly'){
+  var p=s.pts,n=p.length;
+  if(s.closed&&n>=3)return p.slice();
+  if(n>=4&&Math.hypot(p[0][0]-p[n-1][0],p[0][1]-p[n-1][1])<=1)return p.slice(0,-1);
+  if(len&&n>=3)return p.slice();
+ }
  return null;
 }
 function cadArea(p){var a=0,i,q;for(i=0;i<p.length;i++){q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2}
 function cadDentro(pt,p){var d=false,i,j;for(i=0,j=p.length-1;i<p.length;j=i++){if(((p[i][1]>pt[1])!==(p[j][1]>pt[1]))&&(pt[0]<(p[j][0]-p[i][0])*(pt[1]-p[i][1])/(p[j][1]-p[i][1])+p[i][0]))d=!d}return d}
 /* Analisa o desenho (mm): peças (contornos externos) e furos (formas dentro de outras). Linhas soltas são ignoradas. */
-function cadAnalise(sh){
+function cadAnalise(sh,len){
+ if(len===undefined)len=cadLen;
  var F=[],lin=0;
  (sh||[]).forEach(function(s){
   if(s.t==='circle'&&s.r>0)F.push({t:'c',c:s.c,r:s.r,area:Math.PI*s.r*s.r,per:2*Math.PI*s.r,bb:[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r]});
   else{
-   var p=cadPts(s);if(!p){lin++;return}
+   var p=cadPts(s,len);if(!p){lin++;return}
    var per=0,i,x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
    for(i=0;i<p.length;i++){var q=p[(i+1)%p.length];per+=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);x0=Math.min(x0,p[i][0]);x1=Math.max(x1,p[i][0]);y0=Math.min(y0,p[i][1]);y1=Math.max(y1,p[i][1])}
    F.push({t:'p',p:p,area:Math.abs(cadArea(p)),per:per,bb:[x0,y0,x1,y1],s:s.t});
@@ -2783,12 +2790,12 @@ function cadResumo(){
  var el=document.getElementById('cadResumo');if(!el)return;
  var sh;try{sh=JSON.parse(cadShapes)}catch(e){sh=[]}
  var v=cadValores(sh),an=v.an,q=Math.max(parseInt(cadF.qtd,10)||1,1);
- if(!an.pecas.length){el.innerHTML='<small class="nota">Desenhe ao menos um retângulo ou polilinha com 3 pontos ou mais. Formas dentro de outra viram furos (recortes).'+(an.linhas?' Linhas soltas não entram no cálculo.':'')+'</small>';return}
+ if(!an.pecas.length){el.innerHTML='<small class="nota">Desenhe ao menos um retângulo, um círculo ou uma polilinha fechada. Formas dentro de outra viram furos (recortes).'+(an.linhas?' Linhas e polilinhas abertas não entram no cálculo: use Unir para fechar a forma.':'')+'</small>';return}
  el.innerHTML='<strong>'+an.pecas.length+' peça(s)</strong> · '+an.furos.length+' furo(s)<br>'
   +'Área de pedra: <strong>'+fmtNum(v.area)+' m²</strong>'+(cadF.bbox?' <small class="nota">(pelos extremos; área real da forma: '+fmtNum(an.area)+' m²)</small>':'')+' · contorno externo: '+fmtNum(an.perim)+' m'
   +'<br><small class="nota">Pedra '+brl(v.precoPedra)+(v.bd?' · Borda '+esc(v.bd.nome)+' ('+fmtNum(v.lin)+' m) '+brl(v.precoBorda):'')+(v.precoRec>0?' · Recortes '+brl(v.precoRec):'')+'</small>'
   +'<br><strong>Total: '+brl(v.total*q)+'</strong>'+(q>1?' ('+q+' × '+brl(v.total)+')':'')
-  +(an.linhas?'<br><small class="nota">'+an.linhas+' linha(s) solta(s) ignorada(s) no cálculo.</small>':'');
+  +(an.linhas?'<br><small class="nota">'+an.linhas+' linha(s)/polilinha(s) aberta(s) fora do cálculo. Para virar peça, feche a forma (ferramenta Unir).</small>':'');
 }
 function cadItem(){
  var sh;try{sh=JSON.parse(cadShapes)}catch(e){sh=[]}
@@ -2802,18 +2809,19 @@ function cadItem(){
   precoEspelho:0,precoFrontal:0,precoGuarnicao:0,precoCola:0,compls:[],precoCompl:0,
   area:v.area,areaReal:an.area,perim:an.perim,pecasN:an.pecas.length,precoPedra:v.precoPedra,total:v.total,qtd:Math.max(parseInt(cadF.qtd,10)||1,1),
   detalhes:String(cadF.det||'').trim(),matid:f.matid||'',custoM2:cm>0?cm:null,custoPedra:v.area*cm,
-  cad:{shapes:JSON.parse(JSON.stringify(sh)),linMan:cadF.linMan||'',bbox:!!cadF.bbox}};
+  cad:{shapes:JSON.parse(JSON.stringify(sh)),linMan:cadF.linMan||'',bbox:!!cadF.bbox,v:cadLen?1:2}};
 }
 function cadAbrir(it,idx){
- cadEd=true;cadIdx=idx==null?null:idx;
+ cadEd=true;cadIdx=idx==null?null:idx;cadLen=!!(it&&!(it.cad&&it.cad.v>=2));
  if(it){cadShapes=JSON.stringify((it.cad&&it.cad.shapes)||[]);f=fDeItem(it);f.esp=it.espessura!=null?String(it.espessura):f.esp;
   cadF={borda:it.borda||'',precoRec:it.precoRecUnit?String(it.precoRecUnit).replace('.',','):'',qtd:it.qtd>1?String(it.qtd):'',det:it.detalhes||'',linMan:(it.cad&&it.cad.linMan)||'',bbox:!!(it.cad&&it.cad.bbox)}}
  else{cadShapes='[]';cadF={borda:'',precoRec:'',qtd:'',det:'',linMan:'',bbox:true}}
  tela='desenho';try{window.scrollTo(0,0)}catch(x){}
 }
 /* Desenhos (SVG) de uma peça sob medida */
-function cadSvgPlan(sh,esp,fs0,box){
- var an=cadAnalise(sh);if(!an.pecas.length&&!an.furos.length)return '';
+function cadLegado(it){return !(it&&it.cad&&it.cad.v>=2)}
+function cadSvgPlan(sh,esp,fs0,box,len){
+ var an=cadAnalise(sh,len);if(!an.pecas.length&&!an.furos.length)return '';
  var all=an.pecas.concat(an.furos),x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
  all.forEach(function(o){x0=Math.min(x0,o.bb[0]);y0=Math.min(y0,o.bb[1]);x1=Math.max(x1,o.bb[2]);y1=Math.max(y1,o.bb[3])});
  var w=x1-x0,h=y1-y0,m=Math.max(w,h)*.16,fs=fs0||Math.max(w,h)/38,X=function(x){return x-x0+m},Y=function(y){return y1-y+m};
@@ -2842,8 +2850,8 @@ function cadSvgPlan(sh,esp,fs0,box){
  });
  return s+'</svg>';
 }
-function cadSvgIso(sh,esp){
- var an=cadAnalise(sh);if(!an.pecas.length)return '';
+function cadSvgIso(sh,esp,len){
+ var an=cadAnalise(sh,len);if(!an.pecas.length)return '';
  var th=Math.max((Number(esp)||.02)*1000,1),c=.866,sn=.5,out=[],x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
  var P=function(x,y,z){var r=[(x+y)*c,(x-y)*sn-z];x0=Math.min(x0,r[0]);x1=Math.max(x1,r[0]);y0=Math.min(y0,r[1]);y1=Math.max(y1,r[1]);return r};
  var poly=function(pts,fill){return '<polygon points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="'+fill+'" stroke="#1f4f9c" stroke-linejoin="round" stroke-width="__SW__"/>'};
@@ -2868,7 +2876,7 @@ function cadSvgIso(sh,esp){
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(x0-m)+' '+(y0-m)+' '+(w+2*m)+' '+(h+2*m)+'" width="100%" style="max-width:100%;background:#fff">'+out.join('').replace(/__SW__/g,'1.2')+'</svg>';
 }
 function cadSvg(it,modo,interno){
- var sh=(it.cad&&it.cad.shapes)||[],pl=cadSvgPlan(sh,it.espessura,0,interno&&it.cad&&it.cad.bbox),is=cadSvgIso(sh,it.espessura);
+ var sh=(it.cad&&it.cad.shapes)||[],pl=cadSvgPlan(sh,it.espessura,0,interno&&it.cad&&it.cad.bbox,cadLegado(it)),is=cadSvgIso(sh,it.espessura,cadLegado(it));
  if(!pl)return '<p class="nota">Sem desenho nesta peça.</p>';
  if(modo==='topo')return pl;
  if(modo==='iso')return is;
@@ -2885,7 +2893,7 @@ function cadTxtItem(o){
 function vCadSecao(){
  var ms=est.materiais||[],q=cadF.qtd;
  var h='<h2>✏️ Peça sob medida (Editor CAD)</h2>'
-  +'<p class="nota">Para projetos com medidas que não existem nos módulos. Desenhe a peça em milímetros; formas dentro de outra viram furos. Linhas soltas servem só de apoio.</p>'
+  +'<p class="nota">Para projetos com medidas que não existem nos módulos. Desenhe a peça em milímetros; formas fechadas (retângulo, círculo ou polilinha fechada) viram peças e, se estiverem dentro de outra, viram furos. Linhas soltas ou abertas servem só de apoio; use Unir para fechar uma forma feita de linhas.</p>'
   +'<iframe id="cadFrame" title="Editor CAD 2D" src="editor_cad.html" style="width:100%;height:480px;border:2px solid var(--line);border-radius:8px;background:#fff"></iframe>'
   +'<div class="grade" style="margin-top:10px">'
   +(ms.length?'<label class="cheio">Material do estoque<select data-g="matsel"><option value="">Digitar manualmente</option>'+ms.map(function(m){return '<option value="'+esc(m.id)+'"'+(f.matid===m.id?' selected':'')+'>'+esc(m.nome)+' – '+fmtU(espDe(m))+' '+UN().nome+' – '+brl(venda(m))+'/m²</option>'}).join('')+'</select></label>':'')
@@ -7546,7 +7554,7 @@ function pcTags(p){
 /* ---------- 1) Peças de uma bancada do orçamento ---------- */
 function pcPecasItem(it){
  var sf=f,st=tipo,out=[],areaOrc=0;
- if(it.tipo==='livre'){var an0=cadAnalise((it.cad&&it.cad.shapes)||[]),ap0=0;an0.pecas.forEach(function(o,i){var c0=(o.bb[2]-o.bb[0])/1000,l0=(o.bb[3]-o.bb[1])/1000;out.push({desc:'Peça '+(i+1)+' (sob medida, caixa envolvente)',c:c0,l:l0,q:1,fix:false});ap0+=c0*l0});return{pecas:out,areaOrc:Number(it.area)||an0.area,areaPecas:ap0}}
+ if(it.tipo==='livre'){var an0=cadAnalise((it.cad&&it.cad.shapes)||[],cadLegado(it)),ap0=0;an0.pecas.forEach(function(o,i){var c0=(o.bb[2]-o.bb[0])/1000,l0=(o.bb[3]-o.bb[1])/1000;out.push({desc:'Peça '+(i+1)+' (sob medida, caixa envolvente)',c:c0,l:l0,q:1,fix:false});ap0+=c0*l0});return{pecas:out,areaOrc:Number(it.area)||an0.area,areaPecas:ap0}}
  try{
   f=fDeItem(it);tipo=it.tipo;
   var rs=calc();areaOrc=Number(rs.area)||0;
