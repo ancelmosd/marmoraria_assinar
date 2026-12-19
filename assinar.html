@@ -35,6 +35,7 @@ body{margin:0;background:#E6E8E8;color:#1E2428;font:16px/1.45 system-ui,-apple-s
 .prop .cp{background:#EEF0F0;padding:8px 14px;font-weight:700;font-size:15px;margin-top:6px}
 .prop .cp-l{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px;padding:0 14px}
 .prop .cp-l b{font-weight:700}
+.prop .rec-v{font-size:28px;font-weight:800;text-align:center;margin:16px 14px;padding:12px;border:2px solid #000;border-radius:8px}
 .prop .ass{display:flex;gap:36px;margin-top:84px}
 .prop .ass>div{flex:1;position:relative;text-align:center;font-size:12px;color:#4B565B;padding-top:5px;border-top:1px solid #9AA5A3}
 .prop .ass img{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);max-height:72px;max-width:90%}
@@ -121,14 +122,15 @@ function iniciar(){
    raiz.innerHTML='<div class="estado"><p class="err">Proposta não encontrada.</p><p class="nota">Verifique com a marmoraria se o link está correto.</p></div>';
    return;
   }
-  if(prop.emp) document.title = 'Proposta '+(prop.num||'')+' — '+prop.emp;
+  var demo=/data-tipo="demonstrativo"/.test(prop.html);
+  if(prop.emp) document.title = (demo?'Demonstrativo ':'Proposta ')+(prop.num||'')+' — '+prop.emp;
   var tel=String(prop.telEmp||'').replace(/\D/g,'');
   if(tel && tel.length<=11) tel='55'+tel;
-  var waUrl = tel ? ('https://wa.me/'+tel+'?text='+encodeURIComponent('Olá! Acabei de assinar e aprovar a proposta '+(prop.num||'')+' pelo link.')) : '';
+  var waUrl = tel ? ('https://wa.me/'+tel+'?text='+encodeURIComponent(''+(demo?'Olá! Acabei de assinar o demonstrativo ':'Olá! Acabei de assinar e aprovar a proposta ')+(prop.num||'')+' pelo link.')) : '';
   raiz.innerHTML = prop.html
    + '<section class="ass-box nao-imp" id="painel-assinar">'
-   + '<h2>✍️ Assinar e Aprovar Proposta</h2>'
-   + '<p class="nota">Confira os itens, desenhos e condições acima. Para aprovar, preencha seu nome e assine no quadro abaixo.</p>'
+   + '<h2>'+(demo?'✍️ Assinar Demonstrativo':'✍️ Assinar e Aprovar Proposta')+'</h2>'
+   + '<p class="nota">'+(demo?'Confira os valores e o cálculo acima. Para confirmar, preencha seu nome e assine no quadro abaixo.':'Confira os itens, desenhos e condições acima. Para aprovar, preencha seu nome e assine no quadro abaixo.')+'</p>'
    + '<div class="grade">'
    + '<label>Nome completo<input id="cliNome" value="'+esc(prop.cliente||'')+'" placeholder="Seu nome completo"></label>'
    + '<label>CPF / CNPJ (opcional)<input id="cliDoc" value="'+esc(prop.doc||'')+'" placeholder="000.000.000-00"></label>'
@@ -141,7 +143,7 @@ function iniciar(){
    + '<p id="assMsg" class="nota err" style="display:none"></p>'
    + '</section>'
    + '<section class="ass-box nao-imp" id="painel-pronto" style="display:none">'
-   + '<h2 class="ok">✓ Proposta assinada e enviada!</h2>'
+   + '<h2 class="ok">'+(demo?'✓ Demonstrativo assinado e enviado!':'✓ Proposta assinada e enviada!')+'</h2>'
    + '<p class="nota">Sua assinatura já foi registrada para <strong>'+esc(prop.emp||'a marmoraria')+'</strong>.</p>'
    + '<div class="opcoes">'
    + '<button type="button" class="primario" onclick="window.print()">🖨️ Salvar minha cópia (PDF)</button>'

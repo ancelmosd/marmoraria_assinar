@@ -4912,7 +4912,8 @@ function vFinFuncionarios(hoje){
    h+='<label class="cheio">Projeto / Orçamento<select data-finfp="orcId"><option value="">Selecione o projeto/orçamento...</option>'
     +lista.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+(o.projeto?' ('+esc(o.projeto)+')':'')+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
     +'</select></label>'
-    +'<label>Participação (%)<input inputmode="decimal" data-finfp="pct" value="'+esc(fp.pct||'')+'" placeholder="Ex.: 5"></label>';
+    +'<label>Participação (%)<input inputmode="decimal" data-finfp="pct" value="'+esc(fp.pct||'')+'" placeholder="Ex.: 5"></label>'
+    +'<div class="cheio" id="finfp-resumo">'+finfpResumoHtml(fp)+'</div>';
   }else{
    h+='<label class="cheio">Vincular a projeto/obra (opcional)<select data-finfp="orcId"><option value="">Serviço avulso (sem projeto)</option>'
     +lista.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
@@ -4926,7 +4927,8 @@ function vFinFuncionarios(hoje){
    +'<label>Forma<select data-finfp="forma">'+FIN_FORMAS.map(function(f){return '<option value="'+esc(f)+'"'+(f===(fp.forma||'PIX')?' selected':'')+'>'+esc(f)+'</option>'}).join('')+'</select></label>'
    +'<label class="chk cheio"><input type="checkbox" data-finfpchk="pago"'+(fp.pago?' checked':'')+'>Já foi pago agora</label>'
    +(fp.pago?'<label class="cheio">Data do pagamento<input type="date" data-finfp="pagoEm" value="'+esc(fp.pagoEm||hoje)+'"></label>':'')
-   +'</div><div style="display:flex;gap:8px"><button type="button" class="primario" style="flex:1" data-a="finl_fpsalvar">✓ Lançar no Financeiro</button><button type="button" class="sec" data-a="finl_fpcancel">Cancelar</button></div></section>';
+   +'</div><div style="display:flex;gap:8px"><button type="button" class="primario" style="flex:1" data-a="finl_fpsalvar">✓ Lançar no Financeiro</button><button type="button" class="sec" data-a="finl_fpcancel">Cancelar</button></div>'
+    +'<button type="button" class="sec" style="width:100%;margin-top:8px" data-a="finl_fpimp">🖨️ Imprimir demonstrativo</button></section>';
  }else{
   h+='<button type="button" class="primario" data-a="finl_fnovo">+ Cadastrar funcionário</button>';
  }
@@ -4964,6 +4966,7 @@ function vFinFuncionarios(hoje){
     return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
      +'<span>'+(x.pago?'✓':'•')+' '+esc(x.desc)+' — <strong>'+brl(numBR(x.valor))+'</strong>'+(x.venc?' ('+fmtDataBR(x.venc)+')':'')+'</span>'
      +(x.pago?'<small class="sucesso">Pago</small>':'<button type="button" class="link" style="padding:0;font-size:12px" data-a="finl_pagar" data-id="'+esc(x.id)+'">'+(atras?'Pagar (vencido)':'Marcar pago')+'</button>')
+      +'<button type="button" class="link" style="padding:0;font-size:12px" data-a="finl_fimp" data-id="'+esc(x.id)+'">🖨️ Imprimir</button>'
      +'</div>';
    }).join('')+'</div>';
   }
@@ -4977,10 +4980,55 @@ function vFinFuncionarios(hoje){
  return h;
 }
 
+/* Participação em projeto: o % incide sobre a base = venda − custos (pedra, insumos, frete, outros funcionários) */
+function finfpResumo(fp){
+ var o=lista.filter(function(x){return x.id===fp.orcId})[0];if(!o)return null;
+ var R=resumoOrc(o),lan=finLanc.filter(function(x){return x.orcId===o.id&&x.tipo==='pagar'});
+ var soma=function(a){return a.reduce(function(t,x){return t+numBR(x.valor)},0)};
+ var insL=soma(lan.filter(function(x){return x.cat==='Insumos e Ferramentas'&&!x.funcId})),
+  freL=soma(lan.filter(function(x){return x.cat==='Frete / Entrega'&&!x.funcId})),
+  outros=lan.filter(function(x){return x.funcId&&x.funcId!==fp.funcId}),outV=soma(outros);
+ var det=function(orc,lanc){var d=[];if(orc>0)d.push('orçamento '+brl(orc));if(lanc>0)d.push('lançado no Financeiro '+brl(lanc));return d.join(' + ')};
+ var linhas=[
+  {k:'pedra',nome:'Custo da pedra (preço de custo)',val:R.pedraCusto,det:R.pedraCusto>0?'':'Sem preço de custo cadastrado no estoque para este material'},
+  {k:'ins',nome:'Insumos',val:R.insumos+insL,det:det(R.insumos,insL)},
+  {k:'frete',nome:'Frete / entrega',val:R.entrega+freL,det:det(R.entrega,freL)},
+  {k:'func',nome:'Outros funcionários neste projeto',val:outV,det:outros.map(function(x){return (x.funcNome||'Funcionário')+' '+brl(numBR(x.valor))+(x.pago?'':' (a pagar)')}).join(' · ')}
+ ];
+ var exc=fp.exc||{},cust=0;
+ linhas.forEach(function(l){l.on=!exc[l.k];if(l.on)cust+=l.val});
+ var base=Math.max(R.total-cust,0),pc=numBR(fp.pct);
+ return{o:o,venda:R.total,linhas:linhas,custos:cust,base:base,pct:pc,part:base*pc/100};
+}
+function finfpResumoHtml(fp){
+ var r=finfpResumo(fp);
+ if(!r)return '<small class="nota">Selecione o projeto para ver o resumo de custos antes do percentual.</small>';
+ var h='<div class="fin-dre" style="gap:6px"><h2>Resumo do projeto</h2>'
+  +'<div class="fin-row"><span>Valor do projeto (venda)</span><strong>'+brl(r.venda)+'</strong></div>';
+ r.linhas.forEach(function(l){
+  h+='<div class="fin-row" style="opacity:'+(l.on?1:.45)+'"><label class="chk" style="margin:0"><input type="checkbox" data-finfpres="'+l.k+'"'+(l.on?' checked':'')+'>'+esc(l.nome)+'</label><strong>− '+brl(l.val)+'</strong></div>'
+   +(l.det?'<small class="nota" style="margin:-4px 0 0 30px">'+esc(l.det)+'</small>':'');
+ });
+ h+='<div class="fin-row tot" style="font-size:16px"><span>Base de cálculo</span><strong>'+brl(r.base)+'</strong></div>'
+  +'<div class="fin-row"><span>Participação'+(r.pct>0?' '+fmtNum(r.pct)+'%':'')+'</span><strong style="color:var(--verde)">'+brl(r.part)+'</strong></div>'
+  +'<small class="nota">Desmarque uma linha para não descontá-la (por exemplo, se o insumo já está no custo do orçamento e também foi lançado).</small></div>';
+ return h;
+}
+function finfpAtualiza(){
+ var fp=finFuncPag;if(!fp||fp.modo!=='projeto')return;
+ var r=finfpResumo(fp);
+ if(r&&r.pct>0){fp.valor=r.part.toFixed(2).replace('.',',');var ve=document.getElementById('finfp-val');if(ve)ve.value=fp.valor}
+ var el=document.getElementById('finfp-resumo');if(el)el.innerHTML=finfpResumoHtml(fp);
+}
+function finfpResumoSalvar(fp){
+ var r=finfpResumo(fp);if(!r)return null;
+ return{venda:r.venda,pct:r.pct,base:r.base,custos:r.linhas.filter(function(l){return l.on&&l.val>0}).map(function(l){return{nome:l.nome,valor:l.val}})};
+}
 function finAbrirPagFunc(fn,modo){
+
  var m=modo||(fn.modo==='projeto'?'projeto':(fn.modo==='servico'?'servico':'mensal'));
  var h=hojeISO(),mes=funcMesAtual();
- var fp={funcId:fn.id,modo:m,mesRef:mes,orcId:'',pct:fn.pctProj||'',qtd:'1',unit:fn.valorServ||'',valor:'',desc:'',venc:h,forma:'PIX',pago:false,pagoEm:h,descAuto:true};
+ var fp={funcId:fn.id,modo:m,mesRef:mes,orcId:'',pct:fn.pctProj||'',qtd:'1',unit:fn.valorServ||'',valor:'',desc:'',venc:h,forma:'PIX',pago:false,pagoEm:h,descAuto:true,exc:{}};
  if(m==='mensal'){
   fp.valor=fn.valorMes||'';
   fp.venc=fn.diaPg?funcVencMes(fn.diaPg):h;
@@ -5020,6 +5068,11 @@ function finGlobalClick(a,b){
  }
  if(a==='finl_fpag'){var fn1=finFunc.filter(function(z){return z.id===b.dataset.id})[0];if(fn1)finAbrirPagFunc(fn1);return}
  if(a==='finl_fpcancel'){finFuncPag=null;return}
+ if(a==='finl_fpimp'){
+  if(!finFuncPag||!(numBR(finFuncPag.valor)>0)){aviso='Informe um valor maior que zero para imprimir o demonstrativo.';return}
+  recSel={t:'func',draft:true};aviso='';avisoSucesso='';tela='recibo';try{window.scrollTo(0,0)}catch(x){}return
+ }
+ if(a==='finl_fimp'){recSel={t:'func',id:b.dataset.id};aviso='';avisoSucesso='';tela='recibo';try{window.scrollTo(0,0)}catch(x){}var zv=finLanc.filter(function(x){return x.id===b.dataset.id})[0];if(zv&&zv.linkId&&!zv.assinCli)recfpVerificar(zv,true);return}
  if(a==='finl_fpsalvar'){
   if(!finFuncPag||!String(finFuncPag.desc||'').trim()||!(numBR(finFuncPag.valor)>0)){aviso='Informe a descrição e um valor maior que zero.';return}
   var fn2=finFunc.filter(function(z){return z.id===finFuncPag.funcId})[0];
@@ -5030,6 +5083,7 @@ function finGlobalClick(a,b){
    pago:!!finFuncPag.pago,pagoEm:finFuncPag.pago?(finFuncPag.pagoEm||hojeISO()):'',
    funcId:finFuncPag.funcId,funcNome:fn2?fn2.nome:'',funcModo:finFuncPag.modo
   };
+  if(finFuncPag.modo==='projeto'&&finFuncPag.orcId){var pr0=finfpResumoSalvar(finFuncPag);if(pr0)lanc.partRes=pr0}
   finLanc.unshift(lanc);gravarFinL();finFuncPag=null;avisoSucesso='Pagamento lançado no Financeiro!';return;
  }
  if(a==='finl_nova'){finGaba='pagar';finEd={tipo:'pagar',cat:FIN_CATS[0],venc:hojeISO(),forma:'PIX',pago:false};return}
@@ -5098,10 +5152,8 @@ app.addEventListener('input',function(e){
   }
   if((k==='orcId'||k==='pct')&&finFuncPag.modo==='projeto'){
    var oo=lista.filter(function(x){return x.id===finFuncPag.orcId})[0],pc=numBR(finFuncPag.pct);
-   if(oo&&pc>0){
-    finFuncPag.valor=(resumoOrc(oo).total*pc/100).toFixed(2).replace('.',',');
-    var ve=document.getElementById('finfp-val');if(ve)ve.value=finFuncPag.valor;
-   }
+   if(k==='orcId')finFuncPag.exc={};
+   finfpAtualiza();
    if(oo&&finFuncPag.descAuto){
     finFuncPag.desc='Participação '+(pc>0?fmtNum(pc)+'% ':'')+'– '+(numTxt(oo)?numTxt(oo)+' ':'')+oo.cliente;
     var de2=document.getElementById('finfp-desc');if(de2)de2.value=finFuncPag.desc;
@@ -5125,6 +5177,7 @@ app.addEventListener('change',function(e){
  var t=e.target;
  if(t.dataset.finlchk==='pago'&&finEd){finEd.pago=t.checked;if(t.checked&&!finEd.pagoEm)finEd.pagoEm=hojeISO();render()}
  else if(t.dataset.finfchk==='ativo'&&finFuncEd){finFuncEd.ativo=t.checked}
+ else if(t.dataset.finfpres&&finFuncPag){finFuncPag.exc=finFuncPag.exc||{};finFuncPag.exc[t.dataset.finfpres]=!t.checked;finfpAtualiza()}
  else if(t.dataset.finfpchk==='pago'&&finFuncPag){finFuncPag.pago=t.checked;if(t.checked&&!finFuncPag.pagoEm)finFuncPag.pagoEm=hojeISO();render()}
 });
 
@@ -5451,11 +5504,13 @@ function recDados(){
   return{num:'REC-'+(nm||'0')+'-'+(ix+1),previsto:l.valorPrevisto,pagoMais:l.pagoMais||0,abat:abat0,desconto:pagCredSoma(l),valorTabela:l.valorTabela,origens:orig0,valor:pagValDe(o,l),data:ok[l.k],cliente:o.cliente||'',doc:(c&&c.doc)?c.doc:'',tel:(c&&c.tel)?c.tel:'',
    ref:'Pedido '+(numTxt(o)?numTxt(o)+' ':'')+(o.projeto?'— '+o.projeto+' ':'')+'· '+l.desc,parcial:l.valorOrig!=null,pedido:true,tot:tot,rec:rec,saldo:Math.max(tot-rec,0)};
  }
+ if(r.t==='func')return recDadosFunc(r);
  var z=finLanc.filter(function(x){return x.id===r.id})[0];if(!z||!z.pago||z.tipo!=='receita')return null;
  var oo=z.orcId?lista.filter(function(x){return x.id===z.orcId})[0]:null,c2=oo?propCli(oo):null;
  return{num:'REC-L'+String(z.id).slice(-4).toUpperCase(),valor:numBR(z.valor),data:z.pagoEm||hojeISO(),cliente:oo?oo.cliente:(z.cliente||''),doc:(c2&&c2.doc)?c2.doc:'',tel:(c2&&c2.tel)?c2.tel:'',ref:z.desc||'Recebimento',parcial:false,pedido:false};
 }
 function recTexto(d){
+ if(d.func)return recTextoFunc(d);
  var L=['*RECIBO Nº '+d.num+'*'];
  if(cfg.emp)L.push(cfg.emp);
  L.push('Recebemos'+(d.cliente?' de '+d.cliente:'')+' a importância de *'+brl(d.valor)+'* ('+valorExtenso(d.valor)+'), referente a '+d.ref+', em '+fmtDataBR(d.data)+'.');
@@ -5469,6 +5524,7 @@ function recTexto(d){
 function vRecibo(){
  var d=recDados(),nav='<header><button class="link" data-a="recvolta">← Voltar</button></header>';
  if(!d)return nav+'<h1>Recibo</h1><p class="vazio">Pagamento não encontrado.</p>';
+ if(d.func)return vReciboFunc(d,nav);
  var hoje=new Date().toLocaleDateString('pt-BR'),txt=recTexto(d);
  var h=nav+'<div class="nao-imp" style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:20px">Recibo '+esc(d.num)+'</h1>'
   +'<button class="primario" onclick="imprimirProposta()">🖨️ Imprimir / Salvar PDF</button>'
@@ -5497,6 +5553,138 @@ function vRecibo(){
   +(d.pedido?'<b>Total pedido:</b><span>'+brl(d.tot)+'</span><b>Recebido:</b><span>'+brl(d.rec)+'</span><b>Saldo:</b><span>'+(d.saldo>0.004?brl(d.saldo):'Quitado')+'</span>':'')
   +'</div>'
   +'<div class="rec-ass">'+(cfg.assin?'<img src="'+cfg.assin+'" alt="">':'')+'<div class="lin">'+esc(cfg.emp||'Marmoraria')+(cfg.cnpj?' · CNPJ: '+esc(cfg.cnpj):'')+'</div></div>'
+  +'</section>';
+ return h;
+}
+/* Demonstrativo / recibo de pagamento ao funcionário (inclui o cálculo da participação) */
+function recDadosFunc(r){
+ var z=null,fp=null,fn,o=null,pr=null,valor,desc,data,pago,modo;
+ if(r.draft){
+  fp=finFuncPag;if(!fp)return null;
+  fn=finFunc.filter(function(x){return x.id===fp.funcId})[0];
+  o=fp.orcId?lista.filter(function(x){return x.id===fp.orcId})[0]:null;
+  valor=numBR(fp.valor);desc=fp.desc;pago=!!fp.pago;modo=fp.modo;
+  data=pago?(fp.pagoEm||hojeISO()):(fp.venc||hojeISO());
+  pr=(fp.modo==='projeto'&&o)?finfpResumoSalvar(fp):null;
+ }else{
+  z=finLanc.filter(function(x){return x.id===r.id})[0];if(!z||!z.funcId)return null;
+  fn=finFunc.filter(function(x){return x.id===z.funcId})[0];
+  o=z.orcId?lista.filter(function(x){return x.id===z.orcId})[0]:null;
+  valor=numBR(z.valor);desc=z.desc;pago=!!z.pago;modo=z.funcModo;
+  data=pago?(z.pagoEm||z.venc||hojeISO()):(z.venc||hojeISO());
+  pr=z.partRes||null;
+ }
+ if(!fn&&!(z&&z.funcNome))return null;
+ var nome=fn?fn.nome:z.funcNome;
+ return{func:true,num:'PAG-'+(z?String(z.id).slice(-4).toUpperCase():'PREVIA'),valor:valor,data:data,pago:pago,cliente:nome,funcNome:nome,cargo:fn&&fn.cargo?fn.cargo:'',pix:fn&&fn.pix?fn.pix:'',doc:'',tel:'',
+  lid:z?z.id:'',link:z&&z.linkUrl?z.linkUrl:'',assin:z&&z.assinCli?{img:z.assinCli,por:z.assinadoPor||nome,doc:z.assinadoDoc||'',em:z.assinadoEm||''}:null,
+  ref:desc||'Pagamento',orcRef:o?((numTxt(o)?numTxt(o)+' ':'')+o.cliente+(o.projeto?' — '+o.projeto:'')):'',res:pr,modo:modo,parcial:false,pedido:false};
+}
+function recTextoFunc(d){
+ var L=['*DEMONSTRATIVO DE PAGAMENTO Nº '+d.num+'*'];
+ if(cfg.emp)L.push(cfg.emp);
+ L.push('Funcionário: '+d.funcNome+(d.cargo?' ('+d.cargo+')':''));
+ L.push('Referente a: '+d.ref);
+ if(d.orcRef)L.push('Projeto: '+d.orcRef);
+ if(d.res){
+  L.push('');L.push('Valor do projeto: '+brl(d.res.venda));
+  d.res.custos.forEach(function(c){L.push('(−) '+c.nome+': '+brl(c.valor))});
+  L.push('Base de cálculo: '+brl(d.res.base));
+  if(d.res.pct>0)L.push('Participação: '+fmtNum(d.res.pct)+'%');
+  L.push('');
+ }
+ L.push('Valor: *'+brl(d.valor)+'* ('+valorExtenso(d.valor)+')');
+ L.push((d.pago?'Pago em ':'Vencimento: ')+fmtDataBR(d.data));
+ if(cfg.tel)L.push(cfg.emp?cfg.emp+' · '+cfg.tel:cfg.tel);
+ return L.join('\n');
+}
+function recFuncLanc(){return (recSel&&recSel.t==='func'&&!recSel.draft)?(finLanc.filter(function(x){return x.id===recSel.id})[0]||null):null}
+function recfpCtl(d){
+ if(d.num==='PAG-PREVIA')return '<p class="nota">Para enviar para assinatura online, lance o pagamento no Financeiro e abra o demonstrativo pela lista.</p>';
+ var h='';
+ if(d.link){
+  h+='<div class="opcoes"><button class="primario" data-a="recfplinkcopy">📋 Copiar link p/ assinar</button><button class="sec" data-a="recfplinkwa">💬 Enviar link no Whats</button></div>'
+   +'<div class="opcoes">'+(d.assin?'':'<button class="sec" data-a="recfpcheck">🔄 Verificar assinatura</button>')+'<button class="sec" data-a="recfplink">🔗 Gerar novo link</button></div>';
+ }else h+='<button class="sec" data-a="recfplink">🌐 Gerar link p/ funcionário assinar online</button>';
+ if(d.assin)h+='<p class="nota sucesso">✓ Assinado por '+esc(d.assin.por)+(d.assin.em?' em '+esc(fmtDataBR(d.assin.em.slice(0,10))):'')+' · <button type="button" class="link confirma" style="font-size:13px;padding:0" data-a="recfpassinrem">remover</button></p>';
+ return h;
+}
+function recfpPublicar(z){
+ var sb=propSbUrl(),sk=propSbKey(),u0=String(cfg.assUrl||'').trim();
+ if(!sb||!sk||!u0){aviso='Configure a URL/Chave do Supabase e o link do assinar.html em Configurações › Administrativo.';render();return}
+ var el=document.getElementById('prop');if(!el)return;
+ var d=recDados(),clone=el.cloneNode(true),box=clone.querySelector('#cli-ass-box');
+ if(box)box.textContent=z.funcNome||'';
+ var id=usrRand(18,'abcdefghijklmnopqrstuvwxyz0123456789'),link=propMontarLink(id);
+ aviso='';avisoSucesso='Gerando link online...';render();
+ fetch(sb+'/rest/v1/rpc/pub_proposta',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':sk,'Authorization':'Bearer '+sk},
+  body:JSON.stringify({p_id:id,p_html:clone.outerHTML,p_cliente:z.funcNome||'',p_doc:'',p_emp:cfg.emp||'',p_tel:cfg.tel||'',p_num:d?d.num:''})
+ }).then(function(r){
+  if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+(t?': '+t.slice(0,60):''))});
+  return r.json();
+ }).then(function(){
+  z.linkId=id;z.linkUrl=link;
+  delete z.assinCli;delete z.assinadoPor;delete z.assinadoDoc;delete z.assinadoEm;
+  gravarFinL();
+  copiarTxt(link,function(ok){
+   aviso='';avisoSucesso=ok?'Link gerado e copiado! Cole no WhatsApp do funcionário.':'Link gerado! Use "Copiar link" ou "Enviar link no Whats".';
+   if(tela==='recibo')render();
+  });
+ }).catch(function(e){avisoSucesso='';aviso='Não foi possível gerar o link ('+e.message+'). Confira a URL/Chave do Supabase.';render()});
+}
+function recfpVerificar(z,silencioso){
+ var sb=propSbUrl(),sk=propSbKey();if(!sb||!sk||!z||!z.linkId)return;
+ fetch(sb+'/rest/v1/rpc/ler_assinatura',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':sk,'Authorization':'Bearer '+sk},
+  body:JSON.stringify({p_id:z.linkId})
+ }).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){
+  if(!d||!assinOk(d.assinCli)){if(!silencioso){avisoSucesso='';aviso='O funcionário ainda não assinou por este link.';if(tela==='recibo')render()}return}
+  z.assinCli=d.assinCli;z.assinadoPor=String(d.assinadoPor||z.funcNome||'').trim();z.assinadoDoc=String(d.assinadoDoc||'').trim();
+  z.assinadoEm=/^\d{4}-\d{2}-\d{2}/.test(d.assinadoEm||'')?d.assinadoEm.slice(0,10):hojeISO();
+  gravarFinL();aviso='';avisoSucesso='✓ Assinatura recebida!';
+  if(tela==='recibo')render();
+ }).catch(function(){if(!silencioso){avisoSucesso='';aviso='Erro ao consultar o Supabase. Verifique sua internet.';if(tela==='recibo')render()}});
+}
+function vReciboFunc(d,nav){
+ var hoje=new Date().toLocaleDateString('pt-BR');
+ var lin=function(a,v,neg){return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0;border-bottom:1px dotted #bbb'+(neg?';font-weight:800':'')+'"><span style="white-space:nowrap">'+a+'</span><span style="text-align:right">'+v+'</span></div>'};
+ var curto=function(n){return String(n).replace(/\s*\(.*?\)/,'').replace(' neste projeto','')};
+ var h=nav+'<div class="nao-imp" style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:20px">Demonstrativo '+esc(d.num)+'</h1>'
+  +'<button class="primario" onclick="imprimirProposta()">🖨️ Imprimir / Salvar PDF</button>'
+  +'<div class="opcoes"><button class="sec" data-a="reccopy">📋 Copiar texto</button><button class="sec" data-a="recwa">💬 Abrir no WhatsApp</button>'+(navigator.share?'<button class="sec" data-a="recshare">📤 Compartilhar</button>':'')+'</div>'
+  +(avisoSucesso?'<p class="nota sucesso">'+esc(avisoSucesso)+'</p>':'')+(aviso?'<p class="nota confirma">'+esc(aviso)+'</p>':'')
+  +(d.num==='PAG-PREVIA'?'<p class="nota">Prévia: o pagamento ainda não foi lançado no Financeiro.</p>':'')+recfpCtl(d)+'</div>'
+  +'<section class="prop" id="prop" data-tipo="demonstrativo">'
+  +'<div class="ph">'+(cfg.logo?'<div class="ph-logo"><img src="'+cfg.logo+'" alt=""></div>':'')
+  +'<div class="ph-info"><div class="ph-emp">'+esc(cfg.emp||'Marmoraria')+'</div>'
+  +(cfg.end?'<div class="ph-l">'+esc(cfg.end)+'</div>':'')
+  +(cfg.cnpj?'<div class="ph-l">CNPJ: '+esc(cfg.cnpj)+'</div>':'')
+  +(cfg.tel?'<div class="ph-l">Whats: '+esc(cfg.tel)+'</div>':'')+'</div>'
+  +'<div class="ph-data">'+esc(hoje)+'</div></div>'
+  +'<div class="band">DEMONSTRATIVO DE PAGAMENTO Nº '+esc(d.num)+'</div>'
+  +'<div class="rec-v">'+brl(d.valor)+'</div>'
+  +'<div class="info-t" style="font-size:14px;line-height:1.6">Pagamento a <b>'+esc(d.funcNome)+'</b>'+(d.cargo?' ('+esc(d.cargo)+')':'')+' no valor de <b>'+brl(d.valor)+'</b> ('+esc(valorExtenso(d.valor))+'), referente a '+esc(d.ref)+(d.pago?', pago em ':', com vencimento em ')+esc(fmtDataBR(d.data))+'.</div>'
+  +'<div style="margin:14px 14px 0">'
+  +lin('Funcionário',esc(d.funcNome))
+  +(d.pix?lin('PIX / contato',esc(d.pix)):'')
+  +lin('Referente a',esc(d.ref))
+  +(d.orcRef?lin('Projeto',esc(d.orcRef)):'')
+  +lin(d.pago?'Pago em':'Vencimento',esc(fmtDataBR(d.data)))
+  +lin('Situação',d.pago?'Pago':'A pagar')
+  +'</div>';
+ if(d.res){
+  h+='<div class="band" style="font-size:15px;margin-top:14px">Cálculo da participação</div><div style="margin:8px 14px 0">'
+   +lin('Valor do projeto',brl(d.res.venda))
+   +d.res.custos.map(function(c){return lin(esc(curto(c.nome)),'− '+brl(c.valor))}).join('')
+   +lin('Base de cálculo',brl(d.res.base),true)
+   +(d.res.pct>0?lin('Participação '+fmtNum(d.res.pct)+'%',brl(d.valor),true):'')
+   +'</div>';
+ }
+ h+='<div class="ass"><div>'+(cfg.assin?'<img src="'+cfg.assin+'" alt="">':'')+esc(cfg.emp||'Marmoraria')+'</div>'
+  +'<div id="cli-ass-box">'+(d.assin?'<img src="'+d.assin.img+'" alt="Assinatura">':'')+esc(d.funcNome)+(d.assin&&d.assin.doc?' · '+esc(d.assin.doc):'')+(d.assin&&d.assin.em?'<br><small>Assinado em '+esc(fmtDataBR(d.assin.em.slice(0,10)))+'</small>':'')+'</div></div>'
   +'</section>';
  return h;
 }
@@ -7342,6 +7530,11 @@ app.addEventListener('click',function(e){
  else if(a==='recibo'){recSel={t:'parc',oid:finId,k:b.dataset.k};aviso='';avisoSucesso='';tela='recibo';try{window.scrollTo(0,0)}catch(x){}}
  else if(a==='recibol'){recSel={t:'lanc',id:b.dataset.id};aviso='';avisoSucesso='';tela='recibo';try{window.scrollTo(0,0)}catch(x){}}
  else if(a==='recvolta'){recVolta()}
+ else if(a==='recfplink'){var zf1=recFuncLanc();if(zf1)recfpPublicar(zf1);return}
+ else if(a==='recfplinkcopy'){var zf2=recFuncLanc();if(zf2&&zf2.linkUrl)copiarTxt(zf2.linkUrl,function(ok){avisoSucesso=ok?'Link copiado!':'';aviso=ok?'':'Não foi possível copiar.';render()});return}
+ else if(a==='recfplinkwa'){var zf3=recFuncLanc(),dd3=recDados();if(zf3&&zf3.linkUrl){var mw3='Olá '+zf3.funcNome+'! Segue o demonstrativo de pagamento '+(dd3?dd3.num:'')+' para conferência e assinatura:\n'+zf3.linkUrl;try{window.open('https://wa.me/?text='+encodeURIComponent(mw3),'_blank','noopener')}catch(x){}}return}
+ else if(a==='recfpcheck'){var zf4=recFuncLanc();if(zf4)recfpVerificar(zf4,false);return}
+ else if(a==='recfpassinrem'){var zf5=recFuncLanc();if(zf5){delete zf5.assinCli;delete zf5.assinadoPor;delete zf5.assinadoDoc;delete zf5.assinadoEm;gravarFinL();aviso='';avisoSucesso='Assinatura removida.'}}
  else if(a==='reccopy'){var rd1=recDados();if(rd1)copiarTxt(recTexto(rd1),function(ok){aviso=ok?'':'Não foi possível copiar.';avisoSucesso=ok?'Texto copiado. Cole na conversa do WhatsApp.':'';render()})}
  else if(a==='recwa'){var rd2=recDados();if(rd2){var pt2=String(rd2.tel||'').replace(/\D/g,'');if(pt2&&pt2.length<=11)pt2='55'+pt2;try{window.open('https://wa.me/'+pt2+'?text='+encodeURIComponent(recTexto(rd2)),'_blank','noopener')}catch(x){}}}
  else if(a==='recshare'){var rd3=recDados();if(rd3&&navigator.share){navigator.share({title:'Recibo '+rd3.num,text:recTexto(rd3)}).catch(function(){})}}
