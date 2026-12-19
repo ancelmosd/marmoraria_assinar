@@ -618,7 +618,7 @@ var FUNC_MODOS=[
  ['servico','Por serviço / diária / m²'],
  ['misto','Misto (Salário + Participação / Serviços)']
 ];
-var finFuncEd=null,finFuncConf=null,finFuncPag=null,finFuncFiltro='ativos';
+var finFuncModal=null,finFuncEd=null,finFuncConf=null,finFuncPag=null,finFuncFiltro='ativos';
 function funcModoNome(k){return (FUNC_MODOS.filter(function(x){return x[0]===k})[0]||['','Valor fixo por mês'])[1]}
 function funcVencMes(dia){
  var h=hojeISO(),y=+h.slice(0,4),m=+h.slice(5,7),d=Math.max(1,Math.min(parseInt(dia,10)||5,28));
@@ -4745,7 +4745,7 @@ function vFinGlobal(){
  if(avisoSucesso)h+='<p class="nota sucesso">'+esc(avisoSucesso)+'</p>';
  if(aviso)h+='<p class="nota confirma">'+esc(aviso)+'</p>';
 
- if(finGaba==='func')return h+vFinFuncionarios(hoje);
+ if(finGaba==='func')return h+vFinFuncionarios(hoje)+finFuncModalHtml();
 
  if(finGaba==='resumo'){
   h+='<div class="mod-tabs">'
@@ -4902,21 +4902,24 @@ function vFinFuncionarios(hoje){
    +'<div style="display:flex;gap:8px"><button type="button" class="primario" style="flex:1" data-a="finl_fsalvar">Salvar funcionário</button><button type="button" class="sec" data-a="finl_fcancel">Cancelar</button></div></section>';
  }else if(finFuncPag){
   var fp=finFuncPag,emp=finFunc.filter(function(x){return x.id===fp.funcId})[0]||{nome:'Funcionário'};
-  h+='<section class="con-box" style="border:2px solid var(--verde)"><h2>💰 Lançar pagamento — '+esc(emp.nome)+'</h2><div class="grade">'
+  h+='<section class="con-box" style="border:2px solid var(--verde)"><h2>'+(fp.editId?'✏️ Editar pagamento — ':'💰 Lançar pagamento — ')+esc(emp.nome)+'</h2><div class="grade">'
    +'<label class="cheio">Tipo de pagamento<select data-finfp="modo">'
    +[['mensal','Salário do mês'],['projeto','Participação em projeto / orçamento'],['servico','Por serviço executado']].map(function(m){return '<option value="'+m[0]+'"'+(m[0]===fp.modo?' selected':'')+'>'+m[1]+'</option>'}).join('')
    +'</select></label>';
   if(fp.modo==='mensal'){
-   h+='<label>Mês de referência<input data-finfp="mesRef" value="'+esc(fp.mesRef||funcMesAtual())+'" placeholder="MM/AAAA"></label>';
+   h+='<label>Mês de referência<input data-finfp="mesRef" value="'+esc(fp.mesRef||funcMesAtual())+'" placeholder="MM/AAAA"></label>'
+     +'<label class="cheio">Vincular a projeto/obra (opcional)<select data-finfp="orcId"><option value="">Salário geral (sem projeto)</option>'
+     +finOrcVinc(fp.orcId).map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+(o.projeto?' ('+esc(o.projeto)+')':'')+'</option>'}).join('')
+     +'</select></label><p class="nota cheio" style="margin:-4px 0 0">Se vincular, este valor entra como custo do projeto e é descontado das participações lançadas nele.</p>';
   }else if(fp.modo==='projeto'){
-   h+='<label class="cheio">Projeto / Orçamento<select data-finfp="orcId"><option value="">Selecione o projeto/orçamento...</option>'
-    +lista.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+(o.projeto?' ('+esc(o.projeto)+')':'')+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
+   h+='<label class="cheio">Projeto / Orçamento<select data-finfp="orcId"><option value="">'+(finOrcVinc(fp.orcId).length?'Selecione o projeto/orçamento...':'Nenhum orçamento aprovado, em produção ou concluído')+'</option>'
+    +finOrcVinc(fp.orcId).map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+(o.projeto?' ('+esc(o.projeto)+')':'')+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
     +'</select></label>'
     +'<label>Participação (%)<input inputmode="decimal" data-finfp="pct" value="'+esc(fp.pct||'')+'" placeholder="Ex.: 5"></label>'
     +'<div class="cheio" id="finfp-resumo">'+finfpResumoHtml(fp)+'</div>';
   }else{
    h+='<label class="cheio">Vincular a projeto/obra (opcional)<select data-finfp="orcId"><option value="">Serviço avulso (sem projeto)</option>'
-    +lista.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
+    +finOrcVinc(fp.orcId).map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fp.orcId?' selected':'')+'>'+(numTxt(o)?esc(numTxt(o))+' · ':'')+esc(o.cliente)+' — '+brl(resumoOrc(o).total)+'</option>'}).join('')
     +'</select></label>'
     +'<label>Qtd / Diárias / m²<input inputmode="decimal" data-finfp="qtd" value="'+esc(fp.qtd||'1')+'" placeholder="1"></label>'
     +'<label>Valor unitário (R$)<input inputmode="decimal" data-finfp="unit" value="'+esc(fp.unit||'')+'" placeholder="0,00"></label>';
@@ -4927,7 +4930,7 @@ function vFinFuncionarios(hoje){
    +'<label>Forma<select data-finfp="forma">'+FIN_FORMAS.map(function(f){return '<option value="'+esc(f)+'"'+(f===(fp.forma||'PIX')?' selected':'')+'>'+esc(f)+'</option>'}).join('')+'</select></label>'
    +'<label class="chk cheio"><input type="checkbox" data-finfpchk="pago"'+(fp.pago?' checked':'')+'>Já foi pago agora</label>'
    +(fp.pago?'<label class="cheio">Data do pagamento<input type="date" data-finfp="pagoEm" value="'+esc(fp.pagoEm||hoje)+'"></label>':'')
-   +'</div><div style="display:flex;gap:8px"><button type="button" class="primario" style="flex:1" data-a="finl_fpsalvar">✓ Lançar no Financeiro</button><button type="button" class="sec" data-a="finl_fpcancel">Cancelar</button></div>'
+   +'</div><div style="display:flex;gap:8px"><button type="button" class="primario" style="flex:1" data-a="finl_fpsalvar">'+(fp.editId?'✓ Salvar alterações':'✓ Lançar no Financeiro')+'</button><button type="button" class="sec" data-a="finl_fpcancel">Cancelar</button></div>'
     +'<button type="button" class="sec" style="width:100%;margin-top:8px" data-a="finl_fpimp">🖨️ Imprimir demonstrativo</button></section>';
  }else{
   h+='<button type="button" class="primario" data-a="finl_fnovo">+ Cadastrar funcionário</button>';
@@ -4961,12 +4964,15 @@ function vFinFuncionarios(hoje){
    +(fn.obs?'<small class="nota">'+esc(fn.obs)+'</small>':'');
 
   if(lcs.length){
-   h+='<div class="com-hist">'+lcs.slice(0,3).map(function(x){
-    var atras=!x.pago&&x.venc&&x.venc<hoje;
+   h+='<div class="com-hist">'+lcs.filter(function(x,i){return i<3||finfpDesatual(x)}).map(function(x){
+    var atras=!x.pago&&x.venc&&x.venc<hoje,du=finfpDesatual(x);
     return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
      +'<span>'+(x.pago?'✓':'•')+' '+esc(x.desc)+' — <strong>'+brl(numBR(x.valor))+'</strong>'+(x.venc?' ('+fmtDataBR(x.venc)+')':'')+'</span>'
      +(x.pago?'<small class="sucesso">Pago</small>':'<button type="button" class="link" style="padding:0;font-size:12px" data-a="finl_pagar" data-id="'+esc(x.id)+'">'+(atras?'Pagar (vencido)':'Marcar pago')+'</button>')
       +'<button type="button" class="link" style="padding:0;font-size:12px" data-a="finl_fimp" data-id="'+esc(x.id)+'">🖨️ Imprimir</button>'
+      +'<button type="button" class="link" style="padding:0;font-size:12px" data-a="finl_fped" data-id="'+esc(x.id)+'">✏️ Editar</button>'
+      +'<button type="button" class="link" style="padding:0;font-size:12px;color:var(--err)" data-a="finl_fpdel" data-id="'+esc(x.id)+'">🗑️ Apagar</button>'
+      +(du?'<div style="flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff3c4;color:#4a3b00;border-left:4px solid #f5c518;border-radius:6px;padding:6px 8px;font-size:12px"><span>⚠ Valor desatualizado: '+brl(numBR(x.valor))+' → <strong>'+brl(du.novo)+'</strong></span><button type="button" style="background:#f5c518;color:#1a1a1a;border:0;border-radius:6px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer" data-a="finl_fpupd" data-id="'+esc(x.id)+'">🔄 Atualizar</button></div>':'')
      +'</div>';
    }).join('')+'</div>';
   }
@@ -4981,6 +4987,8 @@ function vFinFuncionarios(hoje){
 }
 
 /* Participação em projeto: o % incide sobre a base = venda − custos (pedra, insumos, frete, outros funcionários) */
+/* Só orçamentos aprovados, em produção ou concluídos podem ser vinculados a pagamentos de funcionários (o já vinculado continua visível) */
+function finOrcVinc(selId){return lista.filter(function(o){var st=stDe(o);return st==='aprovado'||st==='producao'||st==='concluido'||o.id===selId})}
 function finfpResumo(fp){
  var o=lista.filter(function(x){return x.id===fp.orcId})[0];if(!o)return null;
  var R=resumoOrc(o),lan=finLanc.filter(function(x){return x.orcId===o.id&&x.tipo==='pagar'});
@@ -5022,7 +5030,61 @@ function finfpAtualiza(){
 }
 function finfpResumoSalvar(fp){
  var r=finfpResumo(fp);if(!r)return null;
- return{venda:r.venda,pct:r.pct,base:r.base,custos:r.linhas.filter(function(l){return l.on&&l.val>0}).map(function(l){return{nome:l.nome,valor:l.val}})};
+ return{venda:r.venda,pct:r.pct,base:r.base,exc:Object.keys(fp.exc||{}).filter(function(k){return fp.exc[k]}),custos:r.linhas.filter(function(l){return l.on&&l.val>0}).map(function(l){return{nome:l.nome,valor:l.val}})};
+}
+/* Participação já lançada (a pagar) cujo cálculo mudou: outro funcionário/insumo/frete lançado no projeto ou orçamento alterado */
+function finfpDesatual(z){
+ if(!z||z.pago||!z.partRes||!z.orcId||z.funcModo!=='projeto')return null;
+ var old=z.partRes,fp={funcId:z.funcId,orcId:z.orcId,pct:String(old.pct).replace('.',','),exc:{}};
+ (old.exc||[]).forEach(function(k){fp.exc[k]=true});
+ var r=finfpResumo(fp);if(!r)return null;
+ if(Math.abs(r.venda-old.venda)<=.004&&Math.abs(r.base-old.base)<=.004)return null;
+ var difs=[],curto=function(n){return String(n).replace(/\s*\(.*?\)/,'').replace(' neste projeto','')};
+ if(Math.abs(r.venda-old.venda)>.004)difs.push('Valor do projeto: '+brl(old.venda)+' → '+brl(r.venda));
+ r.linhas.forEach(function(l){
+  var o=(old.custos||[]).filter(function(c){return c.nome===l.nome})[0],ov=o?o.valor:0,nv=l.on?l.val:0;
+  if(Math.abs(ov-nv)>.004)difs.push(curto(l.nome)+': '+brl(ov)+' → '+brl(nv));
+ });
+ return{novo:r.part,fp:fp,difs:difs};
+}
+function finFuncModalHtml(){
+ var m=finFuncModal;if(!m)return '';
+ var z=finLanc.filter(function(x){return x.id===m.id})[0];if(!z)return '';
+ var del=m.acao==='del',upd=m.acao==='upd',tem=!!(z.linkId||z.assinCli),du=upd?finfpDesatual(z):null;
+ if(upd&&!du)return '';
+ return '<div data-a="finl_mcancel" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;backdrop-filter:blur(3px)">'
+  +'<div data-a="finl_mnoop" style="background:var(--card);border:2px solid '+(del?'var(--err)':(upd?'#f5c518':'var(--verde)'))+';border-radius:12px;width:100%;max-width:360px;padding:16px;box-sizing:border-box">'
+  +'<div style="margin:0 0 8px;font-size:17px;font-weight:800">'+(del?'🗑️ Apagar pagamento?':(upd?'🔄 Atualizar valor do pagamento?':'✏️ Editar pagamento?'))+'</div>'
+  +'<p class="nota" style="margin:0 0 8px"><strong>'+esc(z.desc)+'</strong><br>'+brl(numBR(z.valor))+' · '+(z.pago?'pago':'a pagar')+'</p>'
+  +(upd?'<div style="background:#fff3c4;color:#4a3b00;border-left:4px solid #f5c518;border-radius:6px;padding:8px 10px;font-size:13px;margin:0 0 8px"><strong>O que mudou</strong><br>'+du.difs.map(esc).join('<br>')+'<br><strong>Valor: '+brl(numBR(z.valor))+' → '+brl(du.novo)+'</strong></div><p class="nota">Tem certeza que deseja atualizar o valor deste pagamento?'+(tem?' O link e a assinatura do demonstrativo serão removidos, pois o documento muda.':'')+'</p>':'')
+  +(upd?'':'<p class="nota">'+(del?'Tem certeza que deseja apagar este pagamento? Esta ação não pode ser desfeita.'+(z.pago?' Ele já consta como pago no Financeiro.':''):'Tem certeza que deseja editar este pagamento?')
+  +(tem?' O link e a assinatura do demonstrativo '+(del?'também serão apagados.':'serão removidos se você alterar os dados.'):'')+'</p>')
+  +'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primario" style="flex:1'+(del?';background:var(--err);border-color:var(--err)':(upd?';background:#f5c518;border-color:#f5c518;color:#1a1a1a':''))+'" data-a="finl_mok">'+(del?'Sim, apagar':(upd?'Sim, atualizar':'Sim, editar'))+'</button>'
+  +'<button type="button" class="sec" data-a="finl_mcancel">Cancelar</button></div></div></div>';
+}
+/* Abre o formulário de pagamento já preenchido com um lançamento existente */
+function finEditarPagFunc(id){
+ var z=finLanc.filter(function(x){return x.id===id})[0];if(!z)return;
+ var fn=finFunc.filter(function(x){return x.id===z.funcId})[0]||{id:z.funcId,nome:z.funcNome||'Funcionário'};
+ var m=z.funcModo||(z.orcId?'servico':'mensal');
+ /* quantidade e valor unitário: usa o que foi salvo; em lançamentos antigos, deduz pelo valor do serviço cadastrado */
+ var qtd0=z.funcQtd,unit0=z.funcUnit;
+ if(m==='servico'&&(qtd0==null||qtd0==='')){
+  var vs=numBR(fn.valorServ),vv=numBR(z.valor);
+  if(vs>0&&vv>0&&Math.abs(vv/vs-Math.round(vv/vs*100)/100)<.0001){qtd0=String(Math.round(vv/vs*100)/100).replace('.',',');unit0=fn.valorServ}
+  else{qtd0='1';unit0=String(z.valor||'')}
+ }
+ if(qtd0==null||qtd0==='')qtd0='1';
+ if(unit0==null)unit0=fn.valorServ||'';
+ var fp={funcId:z.funcId,modo:m,mesRef:z.funcMes||funcMesAtual(),orcId:z.orcId||'',pct:z.partRes&&z.partRes.pct?String(z.partRes.pct).replace('.',','):(fn.pctProj||''),qtd:qtd0,unit:unit0,
+  valor:String(z.valor||''),desc:z.desc||'',venc:z.venc||hojeISO(),forma:z.forma||'PIX',pago:!!z.pago,pagoEm:z.pagoEm||hojeISO(),descAuto:false,exc:{},editId:z.id};
+ if(m==='projeto'&&fp.orcId){
+  var r=finfpResumo(fp);
+  if(r&&z.partRes&&z.partRes.exc){z.partRes.exc.forEach(function(k){fp.exc[k]=true})}
+  else if(r&&z.partRes){var nomes=(z.partRes.custos||[]).map(function(c){return c.nome});
+   r.linhas.forEach(function(l){if(l.val>0&&nomes.indexOf(l.nome)<0)fp.exc[l.k]=true})}
+ }
+ finFuncPag=fp;finFuncEd=null;finGaba='func';
 }
 function finAbrirPagFunc(fn,modo){
 
@@ -5067,6 +5129,26 @@ function finGlobalClick(a,b){
   return;
  }
  if(a==='finl_fpag'){var fn1=finFunc.filter(function(z){return z.id===b.dataset.id})[0];if(fn1)finAbrirPagFunc(fn1);return}
+ if(a==='finl_mnoop')return false;
+ if(a==='finl_mcancel'){finFuncModal=null;return}
+ if(a==='finl_fped'||a==='finl_fpdel'||a==='finl_fpupd'){finFuncModal={acao:a==='finl_fpdel'?'del':(a==='finl_fpupd'?'upd':'edit'),id:b.dataset.id};return}
+ if(a==='finl_mok'){
+  var fm=finFuncModal;finFuncModal=null;if(!fm)return;
+  if(fm.acao==='del'){finLanc=finLanc.filter(function(x){return x.id!==fm.id});gravarFinL();avisoSucesso='Pagamento apagado.';aviso=''}
+  else if(fm.acao==='upd'){
+   var zu=finLanc.filter(function(x){return x.id===fm.id})[0],du2=zu?finfpDesatual(zu):null;
+   if(zu&&du2){
+    var ant2=numBR(zu.valor);
+    if(zu.valorPrev==null)zu.valorPrev=zu.valor;
+    zu.valor=du2.novo.toFixed(2).replace('.',',');
+    zu.partRes=finfpResumoSalvar(du2.fp);
+    ['linkId','linkUrl','assinCli','assinadoPor','assinadoDoc','assinadoEm'].forEach(function(k){delete zu[k]});
+    gravarFinL();aviso='';avisoSucesso='Valor atualizado: '+brl(ant2)+' → '+brl(du2.novo)+'.';
+   }
+  }
+  else{finEditarPagFunc(fm.id);aviso='';avisoSucesso='';try{window.scrollTo(0,0)}catch(x){}}
+  return;
+ }
  if(a==='finl_fpcancel'){finFuncPag=null;return}
  if(a==='finl_fpimp'){
   if(!finFuncPag||!(numBR(finFuncPag.valor)>0)){aviso='Informe um valor maior que zero para imprimir o demonstrativo.';return}
@@ -5081,9 +5163,18 @@ function finGlobalClick(a,b){
    desc:String(finFuncPag.desc||'').trim(),valor:String(finFuncPag.valor||''),
    venc:finFuncPag.venc||'',forma:finFuncPag.forma||'PIX',orcId:finFuncPag.orcId||'',
    pago:!!finFuncPag.pago,pagoEm:finFuncPag.pago?(finFuncPag.pagoEm||hojeISO()):'',
-   funcId:finFuncPag.funcId,funcNome:fn2?fn2.nome:'',funcModo:finFuncPag.modo
+   funcId:finFuncPag.funcId,funcNome:fn2?fn2.nome:'',funcModo:finFuncPag.modo,funcQtd:finFuncPag.qtd||'',funcUnit:finFuncPag.unit||'',funcMes:finFuncPag.mesRef||''
   };
   if(finFuncPag.modo==='projeto'&&finFuncPag.orcId){var pr0=finfpResumoSalvar(finFuncPag);if(pr0)lanc.partRes=pr0}
+  var old0=finFuncPag.editId?finLanc.filter(function(x){return x.id===finFuncPag.editId})[0]:null;
+  if(old0){
+   var mudou=Math.abs(numBR(old0.valor)-numBR(lanc.valor))>.004||String(old0.desc||'')!==lanc.desc||(old0.orcId||'')!==lanc.orcId||(old0.venc||'')!==lanc.venc;
+   var nv0=Object.assign({},old0,lanc,{id:old0.id,criado:old0.criado});
+   if(lanc.funcModo!=='projeto'||!lanc.orcId)delete nv0.partRes;
+   if(mudou)['linkId','linkUrl','assinCli','assinadoPor','assinadoDoc','assinadoEm'].forEach(function(k){delete nv0[k]});
+   finLanc=finLanc.map(function(x){return x.id===old0.id?nv0:x});
+   gravarFinL();finFuncPag=null;avisoSucesso='Pagamento atualizado!'+(mudou&&(old0.linkId||old0.assinCli)?' O link e a assinatura anteriores foram removidos.':'');return;
+  }
   finLanc.unshift(lanc);gravarFinL();finFuncPag=null;avisoSucesso='Pagamento lançado no Financeiro!';return;
  }
  if(a==='finl_nova'){finGaba='pagar';finEd={tipo:'pagar',cat:FIN_CATS[0],venc:hojeISO(),forma:'PIX',pago:false};return}
@@ -5145,7 +5236,7 @@ app.addEventListener('input',function(e){
   var k=t.dataset.finfp,v=t.value,fn=finFunc.filter(function(z){return z.id===finFuncPag.funcId})[0]||{nome:''};
   finFuncPag[k]=v;
   if(k==='desc')finFuncPag.descAuto=false;
-  if(k==='modo'){finAbrirPagFunc(fn,v);render();return}
+  if(k==='modo'){var eid0=finFuncPag.editId;finAbrirPagFunc(fn,v);if(eid0)finFuncPag.editId=eid0;render();return}
   if(k==='mesRef'&&finFuncPag.descAuto){
    finFuncPag.desc='Salário – '+fn.nome+' ('+v+')';
    var de=document.getElementById('finfp-desc');if(de)de.value=finFuncPag.desc;
