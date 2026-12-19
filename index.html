@@ -218,6 +218,27 @@ textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px
 .orc-ac .b-prop{background:rgba(47,166,122,.16);color:#2FA67A}
 .orc-ac .b-del{background:rgba(229,83,75,.14);color:#E5534B}
 .orc-ac .b-del.conf{width:auto;padding:0 14px;font-weight:700;background:#E5534B;color:#fff}
+/* Card de orçamento: cabeçalho com divisor, linhas rótulo/valor e ações em grade */
+.orc{padding:0;gap:0;border-radius:24px;overflow:hidden}
+.orc>.orc-nome{display:flex;align-items:center;flex-wrap:nowrap;padding:16px 20px;min-height:72px;box-sizing:border-box;border-bottom:1px solid rgba(127,127,127,.28)}
+.orc>.orc-nome.rc-f{border-bottom:0}
+.orc>.orc-nome.rc-cab{padding-right:74px!important}
+.orc>.orc-nome .orc-num{background:none;border-radius:0;padding:0;margin:0 12px 0 0;font-size:16px;font-weight:500;color:var(--mute)}
+.orc>.orc-nome .orc-tit{font-size:21px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+.orc>.orc-nome .orc-num{flex:none}
+.orc>.orc-nome .orc-pg{flex:none;margin-left:8px}
+.orc .rc-bt{right:16px;width:42px;height:42px;border-radius:12px;background:transparent;border:1px solid rgba(127,127,127,.4)}
+.orc-bd{display:flex;flex-direction:column;gap:18px;padding:18px 20px 20px}
+.orc-lin{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.orc-lin .orc-lbl{font-size:12px;letter-spacing:.05em;white-space:nowrap}
+.orc-dt{position:relative;margin:0;min-width:0;flex:0 1 172px;min-height:48px;box-sizing:border-box;padding:0 14px;border:1px solid rgba(127,127,127,.32);background:rgba(127,127,127,.10);border-radius:14px;justify-content:space-between}
+.orc-dt input{position:static;flex:1;width:100%;font-size:16px;font-weight:600}
+.orc-dt input::-webkit-calendar-picker-indicator{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.orc-sel select{min-width:150px}
+.orc-ac{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:0}
+.orc .orc-ac button{width:auto;height:54px;border-radius:14px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.28)}
+.orc .orc-ac .b-edit{color:var(--ink)}
+.orc .orc-ac .b-del.conf{grid-column:1/-1;font-size:15px;background:#E5534B;border-color:#E5534B;color:#fff}
 
 /* ---- Documentos: assinatura e rodapé da proposta ---- */
 .abas.cinco .aba{font-size:13px;padding-left:4px;padding-right:4px}
@@ -5894,17 +5915,18 @@ function vLista(){
  var hoje=hojeISO();
  lista.forEach(function(o){
   var st=stDe(o),id=esc(o.id),atras=o.entrega&&o.entrega<hoje&&st!=='concluido'&&st!=='cancelado';
-  h+='<article class="orc"><div class="orc-nome">'+(numTxt(o)?'<span class="orc-num">'+numTxt(o)+'</span>':'')+esc(o.cliente)+pgListaTag(o)+'</div>'
-   +'<div><span class="orc-lbl">Previsão de entrega</span><div class="orc-dt'+(atras?' atraso':'')+'">'+IC.cal+'<input type="date" data-orcd="'+id+'" value="'+esc(o.entrega||'')+'" aria-label="Previsão de entrega"></div></div>'
-   +'<div class="orc-baixo"><span class="orc-sel st-'+st+'"><select data-orcs="'+id+'" aria-label="Status">'+STATUS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===st?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></span>'
-   +'<div class="orc-ac">'
-   +'<button class="b-des" data-a="verdes" data-src="lista" data-id="'+id+'" data-i="0" aria-label="Desenho" title="Desenho">'+IC.des+'</button>'
-   +'<button class="b-edit" data-a="oedit" data-id="'+id+'" aria-label="Editar" title="Editar">'+IC.edit+'</button>'
-   +'<button class="b-del'+(conf===o.id?' conf':'')+'" data-a="apagar" data-id="'+id+'" aria-label="'+(conf===o.id?'Confirmar remoção':'Remover')+'" title="Remover">'+(conf===o.id?'Confirmar':IC.del)+'</button>'
-   +'<button class="b-cut" data-a="pc_abrir" data-or="lista" data-id="'+id+'" aria-label="Plano de corte" title="Plano de corte">'+IC.cut+'</button>'
-   +'<button class="b-prop" data-a="proposta" data-id="'+id+'" aria-label="Proposta" title="Proposta">'+IC.prop+'</button>'
-   +'<button class="b-fin" data-a="financeiro" data-id="'+id+'" aria-label="Financeiro" title="Financeiro">'+IC.fin+'</button>'
-   +'</div></div></article>';
+  h+='<article class="orc"><div class="orc-nome">'+(numTxt(o)?'<span class="orc-num">'+numTxt(o)+'</span>':'')+'<span class="orc-tit">'+esc(o.cliente)+'</span>'+pgListaTag(o)+'</div>'
+    +'<div class="orc-bd">'
+    +'<div class="orc-lin"><span class="orc-lbl">Previsão de entrega</span><div class="orc-dt'+(atras?' atraso':'')+'"><input type="date" data-orcd="'+id+'" value="'+esc(o.entrega||'')+'" aria-label="Previsão de entrega">'+IC.cal+'</div></div>'
+    +'<div class="orc-lin"><span class="orc-lbl">Situação</span><span class="orc-sel st-'+st+'"><select data-orcs="'+id+'" aria-label="Status">'+STATUS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===st?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></span></div>'
+    +'<div class="orc-ac">'
+    +'<button class="b-des" data-a="verdes" data-src="lista" data-id="'+id+'" data-i="0" aria-label="Desenho" title="Desenho">'+IC.des+'</button>'
+    +'<button class="b-edit" data-a="oedit" data-id="'+id+'" aria-label="Editar" title="Editar">'+IC.edit+'</button>'
+    +'<button class="b-del'+(conf===o.id?' conf':'')+'" data-a="apagar" data-id="'+id+'" aria-label="'+(conf===o.id?'Confirmar remoção':'Remover')+'" title="Remover">'+(conf===o.id?'Confirmar remoção':IC.del)+'</button>'
+    +'<button class="b-cut" data-a="pc_abrir" data-or="lista" data-id="'+id+'" aria-label="Plano de corte" title="Plano de corte">'+IC.cut+'</button>'
+    +'<button class="b-prop" data-a="proposta" data-id="'+id+'" aria-label="Proposta" title="Proposta">'+IC.prop+'</button>'
+    +'<button class="b-fin" data-a="financeiro" data-id="'+id+'" aria-label="Financeiro" title="Financeiro">'+IC.fin+'</button>'
+    +'</div></div></article>';
  });
  return h;
 }
@@ -9762,7 +9784,7 @@ function vAdmin(){
 var KSYNC='marmoraria:sbsync:v1';
 var syncSt={sbUrl:'',sbKey:'',syncKey:'',ts:{},pend:{},lastOk:0,err:'',busy:false,novidade:false};
 try{
- var _sy=JSON.parse(LS.getItem(KSYNC)||'null');
+ var _sy=JSON.parse(LS.getItem(KSYNC)||localStorage.getItem(KSYNC)||'null');
  if(_sy&&typeof _sy==='object'){
   if(typeof _sy.sbUrl==='string')syncSt.sbUrl=_sy.sbUrl;
   if(typeof _sy.sbKey==='string')syncSt.sbKey=_sy.sbKey;
@@ -9776,7 +9798,10 @@ if(!syncSt.sbKey&&cfg.sbKey)syncSt.sbKey=cfg.sbKey;
 
 var _origSetItem=Storage.prototype.setItem;
 function sbSaveSyncSt(){
- try{_origSetItem.call(localStorage,KSYNC,JSON.stringify({sbUrl:syncSt.sbUrl,sbKey:syncSt.sbKey,syncKey:syncSt.syncKey,ts:syncSt.ts,pend:syncSt.pend}))}catch(e){}
+ var v=JSON.stringify({sbUrl:syncSt.sbUrl,sbKey:syncSt.sbKey,syncKey:syncSt.syncKey,ts:syncSt.ts,pend:syncSt.pend});
+ /* grava nos dois lugares: o app lê pela camada LS (IndexedDB); o localStorage fica como reserva */
+ try{_origSetItem.call(localStorage,KSYNC,v)}catch(e){}
+ try{LS.setItem(KSYNC,v)}catch(e){}
 }
 function sbUrl(){return String(syncSt.sbUrl||cfg.sbUrl||'').trim().replace(/\/+$/,'')}
 function sbKey(){return String(syncSt.sbKey||cfg.sbKey||'').trim()}
@@ -9870,6 +9895,25 @@ Storage.prototype.setItem=function(k,v){
  }
 };
 
+/* O app grava pela camada LS (IndexedDB), que não passa por localStorage.setItem.
+   Sem este aviso, nenhuma alteração era marcada como pendente e nada subia para o Supabase. */
+(function(){
+ var _lsSet=LS.setItem,_lsRem=LS.removeItem;
+ function marcar(k){
+  if(window.__sbApplying||!FB_SECS[k])return;
+  var sec=FB_SECS[k].sec;
+  if(sec==='usuarios'&&usrControle()&&!usrAdmin())return;
+  if(k==='marmoraria:config:v1'){
+   if(cfg.sbUrl&&!syncSt.sbUrl)syncSt.sbUrl=cfg.sbUrl;
+   if(cfg.sbKey&&!syncSt.sbKey)syncSt.sbKey=cfg.sbKey;
+   sbSaveSyncSt();
+  }
+  sbMarkDirty(sec);
+ }
+ LS.setItem=function(k){var r=_lsSet.apply(LS,arguments);marcar(String(k));return r};
+ LS.removeItem=function(k){var r=_lsRem.apply(LS,arguments);marcar(String(k));return r};
+})();
+
 var sbMediaWait={};
 function sbUploadMedia(id,dataUrl){
  if(!sbSyncAtivo()||!id||!dataUrl)return;
@@ -9946,7 +9990,7 @@ function sbPushAll(incluirFotos){
 function sbAplicarSecao(sec,val,ts){
  var info=FB_BY_SEC[sec];if(!info||val==null)return false;
  window.__sbApplying=true;
- try{info.fn.set(val);_origSetItem.call(localStorage,info.lsKey,JSON.stringify(info.fn.get()));syncSt.ts[sec]=ts}
+ try{info.fn.set(val);LS.setItem(info.lsKey,JSON.stringify(info.fn.get()));syncSt.ts[sec]=ts}
  finally{window.__sbApplying=false}
  return true;
 }
