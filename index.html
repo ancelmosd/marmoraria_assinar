@@ -3210,7 +3210,7 @@ function renderNav(){
  nav.innerHTML='<div class="app-nav-h"><div><strong>'+esc(cfg.emp||'Orçamento Marmoraria')+'</strong><small>Unidade: '+UN().nome+' · '+lista.length+' orçamento(s)</small></div><button type="button" class="app-x" data-navfechar="1" aria-label="Fechar menu">✕</button></div>'
   +'<div class="app-nav-g">Módulos</div>'+op.map(bt).join('')
   +(ap.length?'<div class="app-nav-g">Apoio</div>'+ap.map(bt).join(''):'')
-  +'<div class="app-nav-foot">'+(usrControle()&&me?'<span>👤 '+esc(me.nome)+'</span><button type="button" class="link" data-a="usr_sair">Sair</button>':'<span>Modo local</span><span>V39 · 10 Módulos</span>')+'</div>';
+  +'<div class="app-nav-foot">'+(usrControle()&&me?'<span>👤 '+esc(me.nome)+'</span><button type="button" class="link" data-a="usr_sair">Sair</button>':'<span>Modo local</span><span>V53 · 9 Módulos</span>')+'</div>';
  top.innerHTML='<button type="button" class="app-top-bt" data-navabrir="1" aria-label="Abrir menu">☰</button><span class="app-top-t">'+esc(modNome(tela))+'</span>'+(canMod('orc')?'<button type="button" class="link" data-a="novo" style="font-size:13px;font-weight:700">+ Novo</button>':'');
 }
 function dashMetricas(){
