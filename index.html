@@ -5030,7 +5030,7 @@ function finfpResumo(fp){
  var ent=function(x){if(x.funcId)return x.funcId!==fp.funcId&&!exc.func;if(x.cat==='Insumos e Ferramentas')return !exc.ins;if(x.cat==='Frete / Entrega')return !exc.frete;return false};
  var dt2={
   func:outros.map(function(x){return{nome:x.funcNome||'Funcionário',valor:numBR(x.valor),pago:!!x.pago}}),
-  desp:lan.filter(function(x){return !(x.funcId===fp.funcId&&x.funcModo==='projeto')}).map(function(x){return{desc:x.desc||'',cat:x.cat||'',nome:x.funcNome||'',valor:numBR(x.valor),pago:!!x.pago,entra:ent(x)}})
+  desp:lan.filter(function(x){return !x.funcId}).map(function(x){return{desc:x.desc||'',cat:x.cat||'',nome:x.funcNome||'',valor:numBR(x.valor),pago:!!x.pago,entra:ent(x)}})
  };
  var base=Math.max(R.total-cust,0),pc=numBR(fp.pct);
  return{o:o,venda:R.total,linhas:linhas,custos:cust,base:base,pct:pc,part:base*pc/100,det:dt2};
@@ -5717,7 +5717,7 @@ function recTextoFunc(d){
   });
   L.push('Base de cálculo: '+brl(d.res.base));
   if(d.res.pct>0)L.push('Participação: '+fmtNum(d.res.pct)+'%');
-  var dp=d.res.det&&d.res.det.desp?d.res.det.desp:[];
+  var dp=(d.res.det&&d.res.det.desp?d.res.det.desp:[]).filter(function(x){return !x.nome});
   if(dp.length){
    L.push('');L.push('Despesas lançadas no projeto:');
    dp.forEach(function(x){L.push('• '+(x.desc||x.cat||'Despesa')+(x.nome&&(x.desc||'').indexOf(x.nome)<0?' ('+x.nome+')':'')+': '+brl(x.valor)+(x.pago?'':' (a pagar)')+(x.entra?'':' · fora do cálculo'))});
@@ -5817,7 +5817,7 @@ function vReciboFunc(d,nav){
    +lin('Base de cálculo',brl(d.res.base),true)
    +(d.res.pct>0?lin('Participação '+fmtNum(d.res.pct)+'%',brl(d.valor),true):'')
    +'</div>';
-  var dp=d.res.det&&d.res.det.desp?d.res.det.desp:[];
+  var dp=(d.res.det&&d.res.det.desp?d.res.det.desp:[]).filter(function(x){return !x.nome});
   if(dp.length){
    var tot=dp.reduce(function(t,x){return t+x.valor},0);
    h+='<div style="margin:14px 14px 0"><div style="font-size:12px;letter-spacing:.05em;font-weight:700;color:#5d6b75;text-transform:uppercase;margin-bottom:2px">Despesas lançadas no projeto</div>'
